@@ -6,7 +6,7 @@ timeout 60 godot --headless --path game --script ../tools/tests.gd -- --test >bu
 cat build/tests.log
 grep -q '^PASS' build/tests.log
 ! grep -E 'ERROR|UNSTABLE' build/tests.log
-for suite in towers navigation progress controls; do
+for suite in towers navigation progress controls materials; do
  timeout 240 godot --headless --path game --fixed-fps 60 --script ../tools/$suite.gd -- --test >build/$suite.log 2>&1
  cat build/$suite.log
  if grep -E 'ERROR|UNSTABLE' build/$suite.log; then exit 1; fi
@@ -14,6 +14,7 @@ done
 test "$(grep -c 'won true' build/towers.log)" = 100
 grep -q '^PASS' build/navigation.log
 grep -q "^PASS" build/controls.log
+grep -q "^PASS" build/materials.log
 for mode in 0 2; do
  log=build/mode$mode.log
  timeout 240 godot --headless --path game --fixed-fps 60 --script ../tools/towers.gd -- --test 0 100 "$mode" >"$log" 2>&1

@@ -11,7 +11,7 @@ var game
 var buttons={}
 var font=FontVariation.new()
 func _ready():
-	for i in 9: vistas.append(C.texture(i))
+	for i in C.LAND.size(): vistas.append(C.texture(i))
 	font.base_font=ThemeDB.fallback_font
 	font.variation_embolden=0.75
 	mouse_filter=MOUSE_FILTER_IGNORE
@@ -122,6 +122,7 @@ func _input(e):
 func _draw():
 	buttons.clear()
 	if not game: return
+	if game.state in ["studio","menu","sling"]: weather(game.valley)
 	content()
 	if game.notice_time>0:
 		box(363,18,554,60,"081329",25)
@@ -184,19 +185,18 @@ func content():
 			draw_circle(Vector2(875+21*i,660),5,Color(Y if g.hero==i else B))
 	elif s=="themes":
 		box(0,0,1280,720,"071429f9",0)
-		label("Choose your scenery",40,31,1200,41)
-		label("Changes the view in the lobby and tower campaign",40,92,1200,21,M)
-		for i in 5:
-			var col=i%3
-			var x=68+386*col+(193 if i>2 else 0)
-			var y=153+235*(i/3)
+		label("Choose your scenery",40,13,1200,36)
+		label("Lobby and tower campaign",40,58,1200,19,M)
+		for i in C.SCENES.size():
+			var x=74+385*(i%3)
+			var y=101+174*(i/3)
 			var active=g.scenery_id==i
-			box(x-5,y-5,370,217,Y if active else B,16)
-			draw_texture_rect(vistas[g.unlocked/20 if i==0 else 4+i],Rect2(x,y,360,165),false)
-			box(x,y+158,360,49,N,6)
-			label(("✓   " if active else "")+C.SCENES[i],x,y+167,360,21,Y if active else W)
-			buttons["sky"+str(i)]=Rect2(x,y,360,207)
-		btn("menu","Back",498,622,284,B,61)
+			box(x-5,y-5,370,160,Y if active else B,12)
+			draw_texture_rect(vistas[g.unlocked/20 if i==0 else 4+i],Rect2(x,y,360,118),false)
+			box(x,y+112,360,38,N,5)
+			label(("✓   " if active else "")+C.SCENES[i],x,y+117,360,20,Y if active else W)
+			buttons["sky"+str(i)]=Rect2(x,y,360,150)
+		btn("menu","Back",498,627,284,B,61)
 	elif s=="map":
 		campaign(g)
 	elif s=="sling":
@@ -380,3 +380,26 @@ func campaign(g):
 	label("%d shots   /   Tap to change"%(C.SHOTS[w]+1-g.difficulty),154,638,220,15,M)
 	for i in 5:
 		btn("hero"+str(i),("✓ " if g.hero==i else "")+C.HEROES[i],384+i*146,582,132,Y if g.hero==i else B,66)
+
+func weather(v):
+	if not v or v.region<9: return
+	var clock=v.t
+	for i in (72 if game.data.settings[4] else 26):
+		var speed=0.6+0.16*(i%5)
+		var x=i*191.7
+		var y=i*73.4
+		match v.region:
+			9:
+				var p=Vector2(fposmod(x-clock*161*speed,1280),fposmod(y+clock*704*speed,740)-20)
+				draw_line(p,p+Vector2(-4,18)*speed,Color("bdeaff55"),1.4,true)
+			10:
+				var p=Vector2(fposmod(x+clock*65+32*sin(i+clock*speed),1280),fposmod(y+clock*62*speed,720))
+				var d=Vector2.from_angle(i+clock*speed*2)*5
+				draw_line(p-d,p+d,Color("ffad43ca" if i%2 else "f24521da"),3.5,true)
+			11:
+				var p=Vector2(fposmod(x-clock*13,1280),fposmod(y,510))
+				var length=3+3*sin(clock*3+i)
+				draw_line(p-Vector2.UP*length,p+Vector2.UP*length,Color("c8ffff91"),1.4)
+				draw_line(p-Vector2.RIGHT*length,p+Vector2.RIGHT*length,Color("ffffffaa"),1.4)
+			12:
+				draw_circle(Vector2(fposmod(x+23*sin(i+clock),1280),fposmod(y+clock*78*speed,720)),2.8*speed,Color("ffffffbe"))

@@ -14,7 +14,7 @@ func _initialize():
 	g.path="user://tower-%d-%d.cfg"%[start,g.difficulty]
 	for level in range(start,stop):
 		g.course=level
-		g.hero=level%3
+		g.hero=level%5
 		var success=false
 		var attempt=0
 		for drop in [0.25,0.85,1.55,-0.1,1.1,0.5,1.85,0.05,1.35]:
@@ -43,11 +43,11 @@ func _initialize():
 				g.hud._input(e)
 				assert(v.mode=="fly")
 				angles.append(v.pull)
-				for j in 300:
+				for j in 350:
 					await physics_frame
 					if v.mode!="fly": break
 			if v.won:
-				print("Level ",level+1," won true score ",v.score," left ",v.shots," attempt ",attempt," ",angles)
+				print("Level ",level+1," won true score ",v.score," left ",v.shots," attempt ",attempt," breaks ",v.breaks," ",angles)
 				success=true
 				break
 		if not success: print("FAILED ",level+1)

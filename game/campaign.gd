@@ -4,7 +4,7 @@ const RANKS=["Rookie","Scout","Ranger","Expert","Master"]
 const HEROES=["Sheru","Zara","Ayaan","Ember","Bolt"]
 const MOVES=["Shockwave","Sky lift","Dash","Dive","Gravity pulse"]
 const HINTS=["Push nearby blocks outward","Leap higher during flight","Burst forward mid-flight","Strike down from above","Pull nearby blocks inward"]
-const SCENES=["World default","Blossom Lake","Lava Peaks","Aurora Bay","Sky Citadel"]
+const SCENES=["World default","Blossom Lake","Lava Peaks","Aurora Bay","Sky Citadel","Lantern Rain","Maple Keep","Orbit Isles","Snowbound"]
 const MODES=["Casual","Classic","Expert"]
 const SHOTS=[5,4,4,3,3]
 const LAND=[
@@ -16,7 +16,11 @@ const LAND=[
 	["ffbfd9","c65088","704371","ff4561"],
 	["ff9a27","c23524","44314d","ffbd33"],
 	["6cffd9","1987a3","244580","adeeff"],
-	["fffcdc","ffaf54","996cc0","ffaefa"]]
+	["fffcdc","ffaf54","996cc0","ffaefa"],
+	["4acdc7","126479","38415f","ff8253"],
+	["ffb045","b83923","80382c","fff69c"],
+	["93edff","7539ba","281452","ff70da"],
+	["f5ffff","6cc5e9","426497","f36442"]]
 const PLANS=[
 	[1],[2],[1,1],[1,2],[2,1],
 	[2,2],[1,3],[3,1],[1,2,1],[2,1,2],
@@ -34,7 +38,8 @@ static func texture(region):
 	if region==0: return preload("res://valley.png")
 	var image=AtlasTexture.new()
 	image.atlas=preload("res://worlds.png") if region<5 else preload("res://skies.png")
-	if region>=5: region-=4
+	if region>8: image.atlas=preload("res://seasons.png")
+	region=1+(region-1)%4
 	var size=image.atlas.get_size()*0.5
 	image.region=Rect2(Vector2((region-1)%2,(region-1)/2)*size+Vector2(4,4),size-Vector2(8,8))
 	image.filter_clip=true

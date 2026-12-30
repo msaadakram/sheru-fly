@@ -48,17 +48,17 @@ tools/progress.gd moves a guard sideways and then down to test the scoring
 threshold. It invokes the win handler for subsequent stages to test the
 entire sequence of unlocks, reload, preservation of a better rating and reset.
 These transition checks are separate from the 300 physics-based clears.
-tools/record.sh creates both videos under an isolated temporary profile.
+tools/record.sh creates the Level 1 and 100 videos under an isolated temporary profile.
 For the final level capture it sets prior levels to two stars so the last
 stage can be accessed directly. The actual shots are scripted drag inputs.
 
-## Version 3.0 verification
+## Version 4.0 verification
 
 | Mode | Cleared | Levels requiring a retry | Most attempts |
 |---|---:|---:|---:|
-| Casual | 100 | 3 | 2 |
-| Classic | 100 | 6 | 2 |
-| Expert | 100 | 14 | 7 |
+| Casual | 100 | 0 | 1 |
+| Classic | 100 | 0 | 1 |
+| Expert | 100 | 1 | 7 |
 
 There were no initial guard stability warnings. The generated layouts use
 20 plan templates with chapter-specific changes for the 100 tower
@@ -71,7 +71,21 @@ shots, and verifies that pause and out-of-range taps preserve abilities.
 It checks single use for all five moves and reloads the new preferences.
 The campaign clears use drag inputs without special moves.
 
-The 3.0 Android debug build uses the same signing certificate as the 2.0
+The 4.0 Android debug build uses the same signing certificate as the 3.0
 APK. Its application ID is unchanged. The manifest targets SDK 36 with a
 minimum of 24. Verification passed for v2 and v3 signatures, ZIP integrity
 and alignment. The only requested permission is vibration.
+
+The 4.0 tower runs rotate through all five heroes and record broken beam
+counts. tools/materials.gd tests the nine scenery options through save and
+reload. The same test injects velocity changes into an ice post and a
+timber plank. It checks free fall, different damage thresholds, progressive
+damage, the number of wood pieces, their total mass and linear momentum.
+It is a controlled logic test. The campaign runs separately exercise real
+Godot collisions. Particle shards from ice are visual effects. Only the
+timber halves are new physical bodies.
+
+tools/demolition.gd records the Level 97 opening shot at 24 fps with Maple
+Keep selected. This short clip shows the impact and is separate from the
+full campaign tests. Run it with a temporary XDG_DATA_HOME and the Godot
+--write-movie option.

@@ -17,6 +17,7 @@ func _initialize():
 	await process_frame
 	g=current_scene
 	finale="--finale" in OS.get_cmdline_user_args()
+	g.scenery_id=7 if finale else 5
 	if finale:
 		g.path="user://demo.cfg"
 		g.stars.fill(2)
@@ -53,7 +54,7 @@ func _initialize():
 		if g.valley.mode=="end": break
 	for i in 32: await process_frame
 	await snap("end")
-	print("Rendered score ",g.valley.score," win ",g.valley.won)
+	print("Rendered score ",g.valley.score," win ",g.valley.won," breaks ",g.valley.breaks)
 	g.music.stop()
 	for i in 5: await process_frame
 	quit()

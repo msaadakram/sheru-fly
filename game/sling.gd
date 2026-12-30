@@ -66,6 +66,7 @@ func setup(g,idx,menu=false):
 	bg.albedo_texture=preload("res://valley.png")
 	if region>0:
 		bg.albedo_texture=preload("res://worlds.png") if region<=4 else preload("res://skies.png")
+		if region>8: bg.albedo_texture=preload("res://seasons.png")
 		bg.uv1_scale=Vector3(0.49,0.49,1)
 		bg.uv1_offset=Vector3(0.005+0.5*((region-1)%2),0.005+0.5*(((region-1)%4)/2),0)
 	coast.material_override=bg
@@ -74,15 +75,15 @@ func setup(g,idx,menu=false):
 	var c=g.palette[g.data.skin]
 	lion=fighter(true,c[0],c[1]) if g.hero==0 else human(true,g.hero,c[0])
 	outfit(lion,c)
+	rig()
 	lion.rotation_order=EULER_ORDER_ZYX
 	sap=fighter(false,INK,GREEN)
 	sap.rotation.y=0.51
 	sap.scale=Vector3.ONE*0.76
 	sap.position=Vector3(1.23,2.12,0)
 	sap.get_node("Body/Head").scale=Vector3.ONE*1.17
-	lion.get_node("Body/Head").scale=Vector3.ONE*1.16
 	for eye in lion.get_node("Body/Head").get_children():
-		if eye is MeshInstance3D and eye.position.y>0 and eye.position.y<0.09:
+		if eye is MeshInstance3D and eye.position.y>0 and eye.position.y<0.09 and eye.position.z>0.43 and eye.scale.x<0.3:
 			eyes.append([eye,eye.scale.y])
 	studio=home
 	if studio:
@@ -128,10 +129,11 @@ func wood(n,x,y,z,w,h,a):
 
 func palm(x,y,z,s):
 	var tree=joint(self,x,y,z)
-	if region in [2,7]:
+	if region in [9,10]: return
+	if region in [2,7,12]:
 		for i in 5: shape(tree,"f7ffff" if i%2 else "236598",0,1+i*0.89,0,3.3-i*0.5,2.1,2,3)
 		return
-	if region in [4,6]:
+	if region in [4,6,11]:
 		for i in 3: shape(tree,["411c79","61ffff","c05eff"][i],0,1.47+i*0.69,0,1.35-i*0.41,4.6+i*0.54,1.4,3)
 		return
 	tree.scale=Vector3.ONE*s
@@ -185,6 +187,7 @@ func rigid(x,y,m):
 func beam(x,y,w,h,ice):
 	var b=rigid(x,y,0.72 if ice else 1.12)
 	collider(b,Vector3(w,h,0.78))
+	supports.append({"body":b,"ice":ice,"size":Vector3(w,h,0.78),"velocity":Vector3.ZERO,"damage":0.0})
 	shape(b,"1edfeb" if ice else HONEY,0,0,0,w,h,0.78,1)
 	shape(b,"a8ffff" if ice else "ffa245",0,0,0.4,w*0.88,h*0.91,0.04,1)
 	if ice:
@@ -351,6 +354,7 @@ func tick(dt):
 	if studio:
 		showcase(dt)
 		return
+	if shots<max_shots and mode!="end": stress(dt)
 	pulse=maxf(0,pulse-dt)
 	age+=dt
 	kick=maxf(0,kick-dt*2.6)
@@ -369,26 +373,32 @@ func tick(dt):
 		var falling=tumbling[i]
 		falling[1].y-=23*dt
 		falling[0].position+=falling[1]*dt
-		falling[0].rotation.z+=dt*8
+		falling[0].rotation.z+=dt*falling[2]
 		falling[0].scale*=exp(-dt*0.82)
 		if falling[0].position.y < -1:
 			falling[0].queue_free()
 			tumbling.remove_at(i)
 	for i in range(targets.size()-1,-1,-1):
 		var a=targets[i]
-		pose(a[2],t+a[1].x,false,0,absf(a[0].linear_velocity.y)>0.5)
+		var alarm=clampf(a[0].linear_velocity.length()*0.21+absf(a[0].rotation.z),0,1)
+		pose(a[2],t+a[1].x,false,alarm,alarm>0.6)
+		a[2].get_node("Body").rotation.z=-clampf(a[0].rotation.z,-0.37,0.37)
 		if mode!="end" and shots<max_shots and a[1].y-a[0].position.y>0.68:
 			burst(a[0].position,WHITE)
 			a[2].reparent(self)
 			a[2].position.z=2.1
-			tumbling.append([a[2],Vector3(-1.8,0.62,0)])
+			tumbling.append([a[2],a[0].linear_velocity.limit_length(6)+Vector3.UP*1.4,clampf(a[0].angular_velocity.z,-9,9)])
 			a[0].queue_free()
 			targets.remove_at(i)
 			game.sound("coin")
 			score+=1
 	if not home and mode!="end" and targets.is_empty(): finish(true)
 	if mode=="fly" and age>2.45 and (age>4.6 or ball.position.y<0 or ball.linear_velocity.length()<0.75 or ball.position.x>17):
-		if shots==0: finish(false)
+		if shots==0:
+			if age<5.5 and targets.any(func(a): return a[0].linear_velocity.length()>0.35):
+				pose_all(dt)
+				return
+			finish(false)
 		else:
 			ball.queue_free()
 			ball=null
@@ -398,7 +408,7 @@ func tick(dt):
 	pose_all(dt)
 
 func pose_all(dt):
-	var flying=mode=="fly"
+	var flying=mode=="fly" or (mode=="end" and is_instance_valid(ball))
 	var aiming=mode=="drag" or (game.precise and mode=="ready")
 	for marker in previous_path: marker.visible=aiming
 	var tension=pull.length()/2 if aiming else 0.0
@@ -423,8 +433,9 @@ func pose_all(dt):
 	lion.scale=Vector3.ONE*lerpf(lion.scale.x,scale_goal,1-exp(-18*dt))
 	lion.scale.y*=1-0.14*tension+0.08*snap
 	lion.rotation.y=1.02 if flying else 0.51
-	lion.rotation.z=clampf(ball.linear_velocity.angle_to(Vector3.RIGHT)*signf(ball.linear_velocity.y),-0.8,0.8)-1.45 if flying else 0.19*tension
-	if flying and age>1.4: lion.rotation.z-=TAU*smoothstep(1.4,2.05,age)
+	var pitch=clampf(atan2(ball.linear_velocity.y,absf(ball.linear_velocity.x)),-0.88,0.88)-1.45 if flying else 0.19*tension
+	lion.rotation.z=lerp_angle(lion.rotation.z,pitch,1-exp(-22*dt))
+	if flying and age>1.4: lion.rotation.z=lerp_angle(lion.rotation.z,ball.rotation.z,smoothstep(1.4,1.85,age))
 	pose(lion,t,flying,0,won)
 	pose(sap,t,false,kick,won)
 	sap.position.y=2.12+0.25*absf(sin(t*8))*(1 if won else kick)
@@ -440,6 +451,7 @@ func pose_all(dt):
 		rope.position=(start+end)/2
 		rope.rotation.z=atan2(-offset.x,offset.y)
 		rope.scale=Vector3(0.14,offset.length(),0.14)
+	articulate(dt,flying,tension)
 	for i in trail.size():
 		var dot=trail[i]
 		dot.visible=aiming
@@ -513,6 +525,7 @@ func showcase(dt):
 		arm.rotation.x=-1.03-0.54*jab+0.08*sin(t*3+s)
 		arm.rotation.z=s*(0.56-jab*0.42)
 		arm.position.z=0.24*jab
+	articulate(dt,false,0)
 	for i in sun_glints.size():
 		var n=sun_glints[i]
 		n.rotation.z+=dt
@@ -623,3 +636,146 @@ func control(key):
 			fire()
 			return
 	set_precision()
+
+var supports=[]
+var breaks=0
+var last_crack=-1.0
+
+# Sample velocity changes after each physics step. Subtract free fall so
+# airborne beams only take damage when hit, including by other falling beams.
+func stress(dt):
+	for i in range(supports.size()-1,-1,-1):
+		var piece=supports[i]
+		var b=piece.body
+		var dv=b.linear_velocity-piece.velocity+Vector3.UP*9.8*dt
+		piece.velocity=b.linear_velocity
+		if dv.length()<1.65: continue
+		var before=piece.damage
+		piece.damage+=dv.length_squared()/(12.25 if piece.ice else 36.0)
+		if piece.damage>=1:
+			supports.remove_at(i)
+			fracture(piece)
+		elif before<0.22 and piece.damage>=0.22:
+			for k in 3:
+				shape(b,WHITE if piece.ice else "783018",0.035*(k%2),0.087*(k-1),0.51,0.024,0.128,0.02,1,0.7 if k%2 else -0.7)
+
+func fracture(piece):
+	var b=piece.body
+	breaks+=1
+	var size=piece.size
+	var horizontal=size.x>size.y
+	var axis=b.basis.x if horizontal else b.basis.y
+	var center=b.position
+	var velocity=b.linear_velocity
+	var spin=b.angular_velocity
+	b.queue_free()
+	if not piece.ice:
+		# Split along the long dimension, preserving motion at each half's center.
+		var dims=size*(Vector3(0.47,1,1) if horizontal else Vector3(1,0.47,1))
+		for side in [-1,1]:
+			var offset=axis*side*maxf(size.x,size.y)*0.25
+			var p=rigid(center.x+offset.x,center.y+offset.y,b.mass*0.5)
+			p.basis=b.basis
+			collider(p,dims)
+			p.linear_velocity=velocity+spin.cross(offset)+axis*side*0.36
+			p.angular_velocity=spin+Vector3.BACK*side*1.2
+			shape(p,"9c4825",0,0,0,dims.x,dims.y,dims.z,1)
+			shape(p,"df8234",0,0,0.4,dims.x*0.9,dims.y*0.84,0.03,1)
+	for j in 10:
+		if shards.size()>=110: break
+		var pos=center+axis*(j-4.5)*maxf(size.x,size.y)*0.09
+		var hue=["c6ffff","36d8ff"] if piece.ice else ["ffc478","c26a2c"]
+		var chip=shape(self,hue[j%2],pos.x,pos.y,0.93,0.065+j*0.009,0.23,0.09,3 if piece.ice else 1,j)
+		shards.append([chip,velocity*0.42+Vector3(cos(j*2.4),sin(j*2.4)+0.4,0)*(1+j%4),0.52])
+	if t-last_crack>0.085:
+		game.sound("ice" if piece.ice else "timber")
+		last_crack=t
+	flourish=maxf(flourish,0.17)
+
+# Keep the limb geometry local to its joint, including cuffs and boot soles.
+func hinge(parent,title,y,cut):
+	var parts=parent.get_children()
+	var pivot=joint(parent,0,y,0)
+	pivot.name=title
+	for part in parts:
+		if part.position.y<cut:
+			part.reparent(pivot,false)
+			part.position.y-=y
+	return pivot
+
+var joints=[]
+var lean=0.0
+var scarf=[]
+func rig():
+	var body=lion.get_node("Body")
+	var head=body.get_node("Head")
+	var trim=game.palette[game.data.skin][2]
+	head.scale=Vector3.ONE*1.015
+	for side in [-1,1]:
+		var arm=body.get_node("Arm"+str(side))
+		var leg=lion.get_node("Leg"+str(side))
+		var elbow=hinge(arm,"Elbow",-0.28,-0.32)
+		var knee=hinge(leg,"Knee",-0.26,-0.32)
+		joints.append([arm,elbow,leg,knee,side])
+		shape(elbow,INK,0,-0.072,0.068,0.361,0.145,0.36,2)
+		shape(elbow,trim,0,-0.106,0.09,0.37,0.045,0.379,2)
+		shape(elbow,game.palette[game.data.skin][0],-side*0.166,-0.19,0.272,0.18,0.23,0.22)
+		shape(knee,INK,0,-0.057,0,0.327,0.29,0.356)
+		shape(knee,trim,0,-0.05,0.182,0.244,0.061,0.047,1)
+		for j in 2:
+			shape(knee,WHITE,0,-0.093-j*0.047,0.277+j*0.047,0.195,0.028,0.045)
+		if game.hero in [0,3]:
+			for j in 3:
+				shape(head,"714039",side*(0.115+0.038*j),-0.15-0.023*(j%2),0.677 if game.hero==0 else 0.662-j*0.024,0.024,0.024,0.021)
+				shape(head,"fff0d6",side*0.344,-0.155-j*0.046,0.56,0.32,0.013,0.016,0,side*(0.18-0.17*j))
+		elif game.hero!=4:
+			shape(head,"e88160",side*0.29,-0.097,0.426,0.162,0.072,0.046)
+			shape(head,"603123",side*0.21,0.045,0.603,0.134,0.163,0.042)
+			shape(head,INK,side*0.21,0.05,0.621,0.093,0.125,0.03)
+			shape(head,WHITE,side*0.21-0.02,0.079,0.637,0.042,0.048,0.023)
+		else:
+			for j in 3: shape(head,"6adfff",side*(0.373+j*0.049),-0.082,0.637-0.023*j,0.024,0.086,0.034,1,-0.3)
+	if game.hero in [1,2]:
+		shape(head,"ac5838" if game.hero==1 else "e08a53",0,-0.064,0.491,0.118,0.101,0.12)
+	var link=joint(body,0,0.264,-0.27)
+	for i in 5:
+		scarf.append(link)
+		shape(link,trim if i==4 else game.palette[game.data.skin][0],0,0,-0.098,0.25-i*0.013,0.058,0.226,1)
+		link=joint(link,0,0,-0.191)
+	var rim=DirectionalLight3D.new()
+	rim.rotation_degrees=Vector3(-22,144,0)
+	rim.light_color=Color("a1caff" if region in [2,4,7,9,11,12] else "ffd3a0")
+	rim.light_energy=0.68
+	add_child(rim)
+
+func articulate(dt,flying,tension):
+	var body=lion.get_node("Body")
+	var head=body.get_node("Head")
+	var motion=ball.linear_velocity if flying else Vector3.ZERO
+	var stride=sin(t*9)
+	var lift=clampf(motion.y*0.08,-1,1)
+	lean=lerpf(lean,lift,1-exp(-dt*9))
+	var recoil=flourish*2.6
+	var breath=sin(3*t)
+	body.scale.y=1+0.022*breath-0.11*tension
+	body.rotation.y=0.09*sin(t*2.4)+0.22*tension-0.15*lean
+	head.rotation.x=-0.077*sin(3*t-0.7)+0.18*tension+recoil*0.32
+	head.rotation.z=0.055*cos(2*t)-0.22*lean
+	for row in joints:
+		var side=row[4]
+		var jab=pow(maxf(0,cos(t*2.4+side*0.58)),12) if studio else 0.0
+		var bend=0.27+0.14*side+0.18*tension+0.07*breath
+		if flying:
+			bend=0.16+0.19*(1+side)+0.38*recoil
+			row[0].rotation.z=side*(2.63+0.21*side-0.34*recoil)
+			row[0].rotation.x=-0.24+side*0.31
+			row[2].rotation.x=0.24+stride*side*0.39+0.23*lean
+		else:
+			row[2].rotation.x=-0.19*tension+0.06*side
+		row[1].rotation.x=-bend+0.42*jab
+		row[3].rotation.x=0.25*tension+(0.43-0.26*stride*side if flying else 0.03)
+		row[2].rotation.z=side*(0.12+0.22*tension)
+	for i in scarf.size():
+		var link=scarf[i]
+		link.rotation.x=(-1.06+minf(motion.length()*0.071,1.08) if i==0 else 0.0)+0.16*sin(t*6-i*0.68)
+		link.rotation.y=0.12*cos(t*4-i*0.5)

@@ -27,12 +27,12 @@ A one-shot win earns three stars, two shots earn two stars, and other wins
 earn one. Your best rating per stage is shared across modes. Your progress,
 hero, difficulty and coins save locally. Leaving mid-level restarts that level.
 
-## New in version 3.0
+## Controls and heroes
 
 On the home screen, use the arrows to switch heroes. Tap Edit to open Hero
 Studio, drag to rotate, and tap a kit to buy or equip it. Scenery lets you
 keep the current world artwork or use Blossom Lake, Lava Peaks, Aurora Bay
-or Sky Citadel across the lobby and towers. Wind and shot limits still
+or Sky Citadel across the lobby and towers. Version 4.0 also offers Lantern Rain, Maple Keep, Orbit Isles and Snowbound with moving weather and sky effects. Wind and shot limits still
 follow the level. Your scenery and aiming preferences save locally.
 
 Choose Fine aim for 1° angle steps and 2% power steps. Hold a button to
@@ -62,3 +62,14 @@ For Android, copy build/Sheru.apk to the phone, open it and allow the file
 manager to install this app if prompted. Revoke that permission afterwards.
 The debug signature is for testing. Future updates need the same signing key.
 Uninstalling deletes local progress. See BUILD_ANDROID.md and QA_REPORT.md.
+
+## Tower materials in 4.0
+
+Aim near the lower end of a blue ice post to break the support. Timber
+resists larger hits and can accumulate damage. A zigzag indicates a crack.
+When a plank snaps, the two halves can strike the next tower or support
+a guard. Stars still depend on the number of shots used. All guards must
+drop, so breaking an empty tower alone does not clear a stage.
+
+The weather effects follow the scenery selection. Reducing graphics quality
+in Settings also reduces the number of weather particles.

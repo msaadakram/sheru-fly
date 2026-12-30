@@ -162,7 +162,7 @@ func read_save():
 	var selected=cfg.get_value("towers","hero",0)
 	if selected is int: hero=clampi(selected,0,4)
 	var theme_id=cfg.get_value("towers","scenery",0)
-	if theme_id is int: scenery_id=clampi(theme_id,0,4)
+	if theme_id is int: scenery_id=clampi(theme_id,0,preload("res://campaign.gd").SCENES.size()-1)
 	var control=cfg.get_value("towers","precise",false)
 	if control is bool: precise=control
 	course=unlocked

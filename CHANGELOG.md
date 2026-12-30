@@ -23,3 +23,12 @@ Added Ember, Bolt, five active moves, a rotating Hero Studio, four scenery
 overrides, fine aiming, previous trajectory markers and saved preferences.
 Updated campaign navigation, keyboard shortcuts, drag cancellation, Android
 Back handling and purchase feedback. Play and Enter resume the campaign.
+
+## 4.0 debug
+
+Added breakable ice and timber, collision damage, wood fragments, cracks,
+material effects and distinct impact sounds. Extended the final shot window
+while guards are falling. The camera now follows the hero through the end
+of a shot. Added jointed limbs, eye and costume details, flight banking,
+cloth motion, rim lighting and guard reactions in the tower campaign.
+Added four scenery and weather combinations and expanded the scenery grid.

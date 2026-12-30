@@ -15,7 +15,7 @@ func _initialize():
 	await snap("home")
 	for i in 5:
 		g.hero=i
-		g.scenery_id=i
+		g.scenery_id=4+i
 		g.change("studio")
 		g.valley.t=0.6
 		await snap("hero"+str(i))
@@ -31,7 +31,7 @@ func _initialize():
 	for i in 4:
 		g.hero=i+1
 		g.course=[8,35,59,99][i]
-		g.scenery_id=i+1
+		g.scenery_id=i+5
 		g.precise=i%2==1
 		g.change("sling")
 		g.valley.tick(0.02)

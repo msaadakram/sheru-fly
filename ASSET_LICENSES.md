@@ -16,3 +16,7 @@ human heroes and defenders are built from original code in game/sling.gd.
 game/skies.png contains four new ImageGen landscapes for this project.
 Ember, Bolt, their outfits and the studio turntable use original procedural
 geometry in game/sling.gd.
+
+game/seasons.png contains four new landscapes generated with ImageGen for
+version 4.0. The weather is drawn procedurally. tools/fracture_audio.py
+synthesizes the original ice and timber impact sounds.
