@@ -1,0 +1,8 @@
+game/stage.gd coordinates the scene, fixed ticks, sound, camera, scene recycling,
+settings and ConfigFile saves. game/flight.gd is a seeded 2D simulation in
+a 3D world. It recycles spawn data, limits speed, applies gravity, friction,
+altitude gates, single-use effects and a time cap. game/art.gd builds the
+articulated characters, launcher, props and city from shared meshes and materials.
+game/hud.gd draws touch targets in a 1280 by 720 canvas. The game uses the
+Compatibility renderer. No FBX, model textures or standalone animation files
+are needed. Save path is user://flight.cfg. Test mode uses user://test.cfg.

@@ -1,0 +1,15 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")/.."
+mkdir -p build
+temp=$(mktemp -d)
+zip -q -r "$temp/Source.zip" game tools *.md .gitignore -x 'game/.godot/*' '*.keystore' '*.jks' '*.fbx' '*.pyc'
+zip -q "$temp/Assets.zip" game/{art.gd,stage.gd,icon.png,*.wav} tools/media.py ASSET_LICENSES.md
+cd build
+sha256sum Sheru.apk >SHA256SUMS
+zip -q -j -0 "$temp/Sheru-Package.zip" "$temp/Source.zip" "$temp/Assets.zip" Sheru.apk SHA256SUMS signature.txt tests.log visual.log gameplay.mp4 *.png ../QA_REPORT.md ../README.md
+for f in "$temp"/*.zip; do
+ unzip -tq "$f"
+ mv "$f" .
+done
+rmdir "$temp"

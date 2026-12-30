@@ -1,0 +1,289 @@
+extends Node3D
+const Flight=preload("res://flight.gd")
+const Art=preload("res://art.gd")
+const CAPS=[20,20,15,10,5]
+const DEFAULT={"cash":0,"best":0,"up":[0,0,0,0,0],"owned":[true,false,false],"skin":0,"tutorial":true,"settings":[true,true,true,true,true,true]}
+var data=DEFAULT.duplicate(true)
+var path="user://flight.cfg"
+var art=Art.new()
+var cam=Camera3D.new()
+var hud=preload("res://hud.gd").new()
+var music=AudioStreamPlayer.new()
+var lion
+var cobra
+var glove
+var flight=Flight.new()
+var state="splash"
+var previous="menu"
+var back="menu"
+var time=0.0
+var meter=0.0
+var timer=0.0
+var message=""
+var fade=0.0
+var record=false
+var cooldown=0.0
+var blocks={}
+var props={}
+var particles=[]
+var testing=false
+var palette=[["ef3045","192b53","ffbe22"],["1aa9ff","4935ab","26faff"],["feaa16","96224d","ff6677"]]
+
+func _ready():
+	testing="--test" in OS.get_cmdline_user_args()
+	if testing: path="user://test.cfg"
+	else: read_save()
+	add_child(art)
+	var env=Environment.new()
+	env.background_mode=Environment.BG_COLOR
+	env.background_color=Color("72c8f4")
+	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color=Color("fffaff")
+	env.ambient_light_energy=0.63
+	cam.environment=env
+	cam.projection=Camera3D.PROJECTION_ORTHOGONAL
+	cam.rotation_degrees.x=-6
+	add_child(cam)
+	var sun=DirectionalLight3D.new()
+	sun.rotation_degrees=Vector3(-37,-28,0)
+	sun.light_energy=0.88
+	add_child(sun)
+	for bus in ["Music","Effects","Voices"]:
+		AudioServer.add_bus()
+		AudioServer.set_bus_name(AudioServer.bus_count-1,bus)
+	add_child(music)
+	music.bus="Music"
+	music.volume_db=-10
+	music.finished.connect(func(): music.play())
+	var layer=CanvasLayer.new()
+	add_child(layer)
+	layer.add_child(hud)
+	hud.game=self
+	actors()
+	settings()
+	change("splash")
+
+func actors():
+	for n in [lion,cobra,glove.get_parent() if glove else null]:
+		if n: n.queue_free()
+	var c=palette[data.skin]
+	lion=art.fighter(true,c[0],c[1])
+	lion.rotation_order=EULER_ORDER_ZYX
+	cobra=art.fighter(false,Art.INK,Art.GREEN)
+	glove=art.glove_machine(c[0])
+	cobra.position=Vector3(-2.94,1,0)
+	cobra.rotation.y=0.48
+
+func save():
+	var cfg=ConfigFile.new()
+	cfg.set_value("save","game",data)
+	return cfg.save(path)
+
+func read_save():
+	var cfg=ConfigFile.new()
+	data=DEFAULT.duplicate(true)
+	if cfg.load(path)!=OK: return
+	var d=cfg.get_value("save","game",null)
+	if not d is Dictionary: return
+	for key in DEFAULT:
+		if typeof(d.get(key))!=typeof(DEFAULT[key]): return
+		if DEFAULT[key] is Array:
+			if d[key].size()!=DEFAULT[key].size(): return
+			for i in d[key].size():
+				if typeof(d[key][i])!=typeof(DEFAULT[key][i]): return
+	if d.skin<0 or d.skin>2 or not d.owned[d.skin] or d.cash<0 or d.best<0: return
+	for i in 5:
+		if d.up[i]<0 or d.up[i]>CAPS[i]: return
+	data=d
+
+func settings():
+	Engine.max_fps=60 if data.settings[5] else 30
+	get_viewport().scaling_3d_scale=1.0 if data.settings[4] else 0.75
+	for i in 3: AudioServer.set_bus_mute(AudioServer.get_bus_index(["Music","Effects","Voices"][i]),not data.settings[mini(1,i)])
+
+func sound(id):
+	if testing or not data.settings[1]: return
+	var a=AudioStreamPlayer.new()
+	add_child(a)
+	a.stream=load("res://"+id+".wav")
+	a.bus="Voices" if id=="voice" else "Effects"
+	a.volume_db=-6
+	a.finished.connect(a.queue_free)
+	a.play()
+
+func change(s):
+	state=s
+	timer=0
+	fade=0
+	if s in ["menu","aim","splash","guide"]:
+		flight=Flight.new()
+		flight.hit.connect(impact)
+		reset_props()
+		meter=0
+	if not testing:
+		var track=load("res://play.wav" if s in ["aim","fly","punch","pause"] else "res://menu.wav")
+		if music.stream!=track:
+			music.stream=track
+			music.play()
+	hud.queue_redraw()
+
+func cost(i): return roundi(100*pow(1.35,data.up[i]))
+
+func act(key):
+	if cooldown>0: return
+	cooldown=0.16
+	sound("tap")
+	match key:
+		"play": change("guide" if data.tutorial else "aim")
+		"skip":
+			data.tutorial=false
+			save()
+			change("aim")
+		"launch":
+			if state!="aim": return
+			change("punch")
+			sound("jump")
+		"boost":
+			if state=="fly": flight.boost()
+		"pause":
+			previous=state
+			change("pause")
+		"resume": change(previous)
+		"settings","shop","upgrade":
+			back=state
+			change(key)
+		"back": change(back)
+		"wipe":
+			data=DEFAULT.duplicate(true)
+			actors()
+			save()
+			settings()
+			change("menu")
+		"cancel": change("settings")
+		"credits","reset","menu","aim": change(key)
+		"return": change("settings")
+		_:
+			var i=int(key.right(1))
+			if key.begins_with("buy"):
+				if data.up[i]>=CAPS[i] or data.cash<cost(i): return
+				data.cash-=cost(i)
+				data.up[i]+=1
+				sound("win")
+			elif key.begins_with("kit"):
+				if not data.owned[i]:
+					if data.cash<150: return
+					data.cash-=150
+					data.owned[i]=true
+				data.skin=i
+				actors()
+			elif key.begins_with("set"):
+				data.settings[i]=not data.settings[i]
+				settings()
+			save()
+
+func impact(k):
+	message=Flight.ITEMS[k] if k>=0 else "Bounce!"
+	fade=0.58
+	sound(["jump","horn","horn","horn","boost","jump","boost","coin","jump","win","splash","hit","jump","jump","win"][k] if k>=0 else "hit")
+	if data.settings[2] and k!=7 and OS.get_name()=="Android": Input.vibrate_handheld(22)
+	for i in 7:
+		var a=TAU*i/7
+		var p=art.shape(art,Art.GOLD if i%2 else Art.WHITE,lion.position.x,lion.position.y,1,0.14,0.14,0.14,1)
+		particles.append([p,Vector3(cos(a),sin(a),0)*4,0.33])
+
+func reset_props():
+	for n in props.values(): n.queue_free()
+	props.clear()
+	for p in particles: p[0].queue_free()
+	particles.clear()
+
+func _physics_process(dt):
+	cooldown=maxf(0,cooldown-dt)
+	timer+=dt
+	if state=="splash" and timer>1: change("menu")
+	if state=="aim": meter=1-absf(fmod(timer*1.34,2)-1)
+	if state=="punch" and timer>=0.23:
+		flight.launch(meter,data.up,randi())
+		change("fly")
+		impact(-1)
+		message="PERFECT!" if meter>=0.92 else "Lift off!"
+	if state=="fly":
+		flight.step(dt)
+		if flight.done:
+			record=int(flight.pos.x)>data.best
+			data.best=maxi(data.best,int(flight.pos.x))
+			data.cash+=flight.payout()
+			save()
+			change("result")
+			sound("win" if record else "voice")
+
+func scenery():
+	var i0=roundi(cam.position.x/6)
+	for i in blocks.keys():
+		if abs(i-i0)>3:
+			blocks[i].queue_free()
+			blocks.erase(i)
+	for i in range(i0-3,i0+4):
+		if not blocks.has(i): blocks[i]=art.block(i)
+	var seen={}
+	for item in flight.objects:
+		var at=item[1]
+		if absf(at.x-cam.position.x)>cam.size+2: continue
+		seen[at]=true
+		if not props.has(at):
+			props[at]=art.prop(item[0])
+			props[at].position=Vector3(at.x,at.y,0)
+		if item[0]==7: props[at].rotation.y=sin(time*4+at.x)
+	for at in props.keys():
+		if not seen.has(at):
+			props[at].queue_free()
+			props.erase(at)
+
+func _process(dt):
+	hud.queue_redraw()
+	if state in ["pause","settings","credits","reset"] and lion.is_inside_tree(): return
+	time+=dt
+	fade=maxf(0,fade-dt)
+	var flying=state=="fly"
+	var run=flying or state=="result"
+	var home=state in ["splash","menu","upgrade","shop","guide"]
+	var p=flight.pos if run else Vector2.ZERO
+	var strike=clampf(timer*4.5,0,1) if state=="punch" else maxf(0,1-timer*6) if flying else 0.0
+	glove.position.x=strike*0.85
+	lion.position=Vector3(p.x,p.y+1,0)
+	lion.rotation.y=0.41 if not flying else 1.23
+	lion.rotation.z=0
+	if flying:
+		lion.rotation.z=-1.40+flight.vel.angle()*0.72 if p.y>0.28 else -p.x*1.4
+		if p.y>0.55 and flight.vel.y<0 and flight.bounces>0: lion.rotation.z-=TAU*smoothstep(0,0.48,-flight.vel.y/20)
+		if Engine.get_process_frames()%3==0:
+			var trail=art.shape(art,palette[data.skin][2],p.x-0.83,p.y+1,0,0.76,0.16,0.17)
+			particles.append([trail,Vector3(-2,0,0),0.25])
+	art.pose(lion,time,flying,strike,state=="result" and record)
+	art.pose(cobra,time,false,strike)
+	for i in range(particles.size()-1,-1,-1):
+		var bit=particles[i]
+		bit[0].position+=bit[1]*dt
+		bit[0].scale*=exp(-dt*5)
+		bit[2]-=dt
+		if bit[2]<=0:
+			bit[0].queue_free()
+			particles.remove_at(i)
+	var size_target=5.45 if home else 6.5
+	if flying: size_target=clampf(7+p.y*0.64,7,15)
+	var center=Vector3(-3.55,3.1,14) if home else Vector3(-0.35,2.96,14)
+	if run: center=Vector3(p.x+(size_target*0.36 if flying else -1.65),maxf(3.38,p.y+2.4),14)
+	var a=1-exp(-dt*9) if flying else 1.0
+	cam.size=lerpf(cam.size,size_target,a)
+	cam.position=cam.position.lerp(center,a)
+	cam.h_offset=sin(time*98)*0.05 if data.settings[3] and fade>0.43 and message!="Coin" else 0
+	scenery()
+
+func _notification(what):
+	if what==NOTIFICATION_APPLICATION_PAUSED and state in ["aim","fly"]:
+		previous=state
+		change("pause")
+
+func _exit_tree():
+	music.stop()
+	music.stream=null
