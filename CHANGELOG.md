@@ -10,3 +10,9 @@ launch framing and tree placement after visual review.
 Added Sun Towers, six original physics puzzles, an illustrated panorama,
 live aiming, elastic recoil, articulated flying poses, impact particles,
 a redesigned home screen and tower tests. Distance flight remains available.
+
+## 2.0 debug
+
+Added 100 stages across five themed worlds, two playable human characters,
+masked defenders, drop scoring, three difficulty presets, crosswinds, aim
+readouts, a campaign grid, persistent hero choice and per-level stars.

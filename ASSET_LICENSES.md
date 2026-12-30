@@ -8,3 +8,7 @@ The panorama in game/valley.png was generated for this project with ImageGen.
 The slingshot, palms, suns, breakable structures and their animations are
 original procedural geometry and code in game/sling.gd. No external game
 art, layouts or characters are included.
+
+The new four-world panoramic atlas game/worlds.png was generated with
+ImageGen for this project. game/campaign.gd selects regions. The playable
+human heroes and defenders are built from original code in game/sling.gd.

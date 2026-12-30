@@ -29,6 +29,19 @@ var particles=[]
 var testing=false
 var valley
 var course=0
+var hero=0
+var chapter=0
+var stars=PackedInt32Array()
+var unlocked=0
+var difficulty=1
+func reset_campaign():
+	difficulty=1
+	stars.resize(100)
+	stars.fill(0)
+	unlocked=0
+	hero=0
+	course=0
+	chapter=0
 func refresh_valley():
 	if is_instance_valid(valley):
 		valley.visible=false
@@ -44,6 +57,7 @@ func refresh_valley():
 var palette=[["ef3045","192b53","ffbe22"],["1aa9ff","4935ab","26faff"],["feaa16","96224d","ff6677"]]
 
 func _ready():
+	reset_campaign()
 	testing="--test" in OS.get_cmdline_user_args()
 	if testing: path="user://test.cfg"
 	else: read_save()
@@ -104,6 +118,9 @@ func actors():
 func save():
 	var cfg=ConfigFile.new()
 	cfg.set_value("save","game",data)
+	cfg.set_value("towers","stars",stars)
+	cfg.set_value("towers","hero",hero)
+	cfg.set_value("towers","difficulty",difficulty)
 	return cfg.save(path)
 
 func read_save():
@@ -122,6 +139,19 @@ func read_save():
 	for i in 5:
 		if d.up[i]<0 or d.up[i]>CAPS[i]: return
 	data=d
+	reset_campaign()
+	var saved=cfg.get_value("towers","stars",null)
+	if saved is PackedInt32Array and saved.size()==100:
+		for i in 100:
+			if saved[i]<1 or saved[i]>3: break
+			stars[i]=saved[i]
+			unlocked=mini(99,i+1)
+	var challenge=cfg.get_value("towers","difficulty",1)
+	if challenge is int: difficulty=clampi(challenge,0,2)
+	var selected=cfg.get_value("towers","hero",0)
+	if selected is int: hero=clampi(selected,0,2)
+	course=unlocked
+	chapter=course/20
 
 func settings():
 	Engine.max_fps=60 if data.settings[5] else 30
@@ -164,7 +194,23 @@ func act(key):
 	match key:
 		"sling","again": change("sling")
 		"next":
-			course=(course+1)%6
+			if course==99:
+				change("map")
+			else:
+				course=mini(unlocked,course+1)
+				chapter=course/20
+				change("sling")
+		"map":
+			chapter=course/20
+			change("map")
+		"mode":
+			difficulty=(difficulty+1)%3
+			save()
+		"west": chapter=maxi(0,chapter-1)
+		"east": chapter=mini(4,chapter+1)
+		"continue":
+			course=unlocked
+			chapter=course/20
 			change("sling")
 		"hold":
 			valley.toggle_pause()
@@ -188,6 +234,7 @@ func act(key):
 			change(key)
 		"back": change(back)
 		"wipe":
+			reset_campaign()
 			data=DEFAULT.duplicate(true)
 			actors()
 			save()
@@ -197,7 +244,17 @@ func act(key):
 		"credits","reset","menu","aim": change(key)
 		"return": change("settings")
 		_:
+			if key.begins_with("level"):
+				var id=int(key.substr(5))
+				if id>=0 and id<=unlocked:
+					course=id
+					change("sling")
+				return
 			var i=int(key.right(1))
+			if key.begins_with("hero"):
+				hero=i
+				save()
+				return
 			if key.begins_with("buy"):
 				if data.up[i]>=CAPS[i] or data.cash<cost(i): return
 				data.cash-=cost(i)
@@ -317,7 +374,7 @@ func _process(dt):
 	scenery()
 
 func _notification(what):
-	if what==NOTIFICATION_APPLICATION_PAUSED and state=="sling" and valley and not valley.stopped:
+	if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT] and state=="sling" and valley and not valley.stopped:
 		cooldown=0
 		act("hold")
 	if what==NOTIFICATION_APPLICATION_PAUSED and state in ["aim","fly"]:

@@ -9,7 +9,7 @@ skippable guide. Not all individual poses, scenery details or effects in
 the long design reference are present.
 
 Sun Towers uses a fixed landscape view and an illustrated background.
-Its dotted guide predicts the free trajectory before contact. Progress
-through the six towers lasts for the session. Earned coins persist.
+Its dotted guide predicts the free trajectory before contact. The best star
+rating is shared between difficulties. Mid-shot state is transient.
 An immediate desktop quit while music is playing can log a WAV resource
 still in use during engine shutdown. The movie script stops playback first.

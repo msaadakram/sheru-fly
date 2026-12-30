@@ -1,10 +1,15 @@
 extends "res://art.gd"
 
+var game
 const ORIGIN=Vector3(3.74,3.74,0)
 const TEAL="00b7ad"
 const HONEY="d07429"
-const LEVELS=["Palm bay","Twin gates","The lookout","Glass gardens","High court","Sun palace"]
-var game
+const Campaign=preload("res://campaign.gd")
+var chapter=0
+var max_shots=3
+var rating=0
+var reward=0
+var wind=0.0
 var level=0
 var lion
 var sap
@@ -13,6 +18,7 @@ var camera
 var ropes=[]
 var targets=[]
 var shards=[]
+var tumbling=[]
 var pouch
 var sun_glints=[]
 var streak=[]
@@ -39,6 +45,10 @@ var coast
 func setup(g,idx,menu=false):
 	game=g
 	level=idx
+	chapter=level/20
+	max_shots=Campaign.SHOTS[chapter]+1-g.difficulty
+	shots=max_shots
+	if chapter>=2 and level%20>=5: wind=(-1 if level%2 else 1)*(chapter-1)*0.55
 	home=menu
 	camera=Camera3D.new()
 	add_child(camera)
@@ -53,11 +63,15 @@ func setup(g,idx,menu=false):
 	var bg=StandardMaterial3D.new()
 	bg.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
 	bg.albedo_texture=preload("res://valley.png")
+	if chapter>0:
+		bg.albedo_texture=preload("res://worlds.png")
+		bg.uv1_scale=Vector3(0.49,0.49,1)
+		bg.uv1_offset=Vector3(0.005+0.5*((chapter-1)%2),0.005+0.5*((chapter-1)/2),0)
 	coast.material_override=bg
 	coast.position=Vector3(8,4.55,-11)
 	add_child(coast)
 	var c=g.palette[g.data.skin]
-	lion=fighter(true,c[0],c[1])
+	lion=fighter(true,c[0],c[1]) if g.hero==0 else human(true,g.hero,c[0])
 	lion.rotation_order=EULER_ORDER_ZYX
 	sap=fighter(false,INK,GREEN)
 	sap.rotation.y=0.51
@@ -84,11 +98,11 @@ func setup(g,idx,menu=false):
 	for eye in lion.get_node("Body/Head").get_children():
 		if eye is MeshInstance3D and eye.position.y>0 and eye.position.y<0.09:
 			eyes.append([eye,eye.scale.y])
-	for i in 19:
+	for i in [27,19,11][game.difficulty]:
 		trail.append(shape(self,WHITE,0,0,0,0.1,0.1,0.1))
 	world=joint(self)
 	island(1.7,7.8,1.35)
-	island(14.35,6.9,1.35)
+	island(13.8,9.8,1.35)
 	palm(-0.16,1.36,-2,1.08)
 	palm(16.17,1.34,-2,0.83)
 	for x in [1.23,ORIGIN.x]:
@@ -112,6 +126,12 @@ func wood(n,x,y,z,w,h,a):
 
 func palm(x,y,z,s):
 	var tree=joint(self,x,y,z)
+	if chapter==2:
+		for i in 5: shape(tree,"f7ffff" if i%2 else "236598",0,1+i*0.89,0,3.3-i*0.5,2.1,2,3)
+		return
+	if chapter==4:
+		for i in 3: shape(tree,["411c79","61ffff","c05eff"][i],0,1.47+i*0.69,0,1.35-i*0.41,4.6+i*0.54,1.4,3)
+		return
 	tree.scale=Vector3.ONE*s
 	for i in 10:
 		shape(tree,"995531" if i%2 else "bc7637",sin(i*0.32)*0.35,0.26+i*0.49,0,0.4-i*0.015,0.57,0.34,2)
@@ -124,20 +144,21 @@ func palm(x,y,z,s):
 	for i in 3: shape(tree,"854224",-0.23+i*0.32,4.8+sin(i*3)*0.4,0.37,0.47,0.58,0.5)
 
 func island(x,w,h):
+	var tint=Campaign.LAND[chapter]
 	var base=StaticBody3D.new()
 	world.add_child(base)
 	base.position=Vector3(x,h-1,0)
 	collider(base,Vector3(w,2,3))
 	shape(base,"91442c",0,-0.22,0,w,1.98,2.7,1)
-	shape(base,"65b82c",0,0.78,0,w,0.37,3,1)
+	shape(base,tint[1],0,0.78,0,w,0.37,3,1)
 	for i in 13:
 		var u=(i-6)*w/13
-		shape(base,["bd5e36","dc8240","af5730"][i%3],u,-0.1,1.42,w/10,1.57,0.5,1,sin(i*5)*0.13)
-		shape(base,"578e24",u,0.68,1.56,1.13,0.54+0.18*sin(i*7),0.44)
-		shape(base,"a5dc32",u,0.87,1.64,1.16,0.35,0.48)
+		shape(base,tint[2],u,-0.1,1.42,w/10,1.57,0.5,1,sin(i*5)*0.13)
+		shape(base,tint[1],u,0.68,1.56,1.13,0.54+0.18*sin(i*7),0.44)
+		shape(base,tint[0],u,0.87,1.64,1.16,0.35,0.48)
 		if i%4==1:
 			for j in 5: shape(base,"3b9224",u,1.08,1.73,0.13,0.58,0.11,3,j*0.51-1)
-			for j in 5: shape(base,"ff5370",u+0.11*sin(j*1.257),1.25+0.11*cos(j*1.257),1.83,0.19,0.19,0.09)
+			for j in 5: shape(base,tint[3],u+0.11*sin(j*1.257),1.25+0.11*cos(j*1.257),1.83,0.19,0.19,0.09)
 			shape(base,GOLD,u,1.25,1.91,0.14,0.14,0.1)
 
 func collider(n,dimensions):
@@ -170,30 +191,87 @@ func beam(x,y,w,h,ice):
 	else:
 		for s in [-1,1]: shape(b,"884525",s*w*0.41,0,0.45,0.09,0.09,0.05)
 
-func sun_token(x,y):
-	var b=rigid(x,y,0.43)
-	collider(b,Vector3(0.75,0.75,0.76))
-	var face=joint(b)
-	for i in 10:
-		var a=TAU*i/10
-		shape(face,GOLD,0.415*sin(a),0.415*cos(a),0,0.23,0.28,0.17,3,-a)
-	shape(face,"ee730c",0,0,0,0.86,0.86,0.31)
-	shape(face,GOLD,0,0,0.09,0.73,0.73,0.32)
-	shape(face,WHITE,-0.13,0.14,0.24,0.16,0.11,0.055,0,0.5)
-	targets.append([b,b.position,face])
+func human(hero,variant,glove=RED):
+	var n=joint(self)
+	var skin=["ffb480","b86a45","ea9360"][variant%3]
+	var coat=([TEAL,"fd633c"][variant%2] if hero else ["943ee9","e62655","1e51ba","aa235b","e12783"][chapter])
+	var body=joint(n)
+	body.name="Body"
+	var head=joint(body,0,0.66,0)
+	head.name="Head"
+	shape(body,coat,0,0,0,0.86,1,0.62)
+	shape(body,INK,0,-0.32,0,0.81,0.22,0.62,2)
+	shape(body,GOLD,0,-0.31,0.33,0.2,0.18,0.07,1)
+	shape(body,GOLD,0,0.31,0,0.91,0.18,0.71,2)
+	shape(head,skin,0,0,0,1.16,1.08,1.02)
+	shape(head,INK,0,0.22,-0.11,1.27,1.08,1.07)
+	shape(head,coat,0,0.41,0,1.36,0.88,1.28)
+	shape(head,INK,0,0.32,0.02,1.34,0.16,1.32,2)
+	shape(head,GOLD,0,0.45,0.63,0.24,0.23,0.07,1,0.79)
+	if variant%2:
+		shape(head,INK,-0.53,0.56,-0.32,0.62,0.79,0.62)
+		shape(head,GOLD,-0.47,0.42,-0.28,0.6,0.15,0.56,2)
+	else:
+		shape(head,coat,0,0.28,0.52,1.34,0.13,0.65)
+	if not hero:
+		shape(head,INK,0,0.04,0.45,1.03,0.43,0.21)
+	for s in [-1,1]:
+		shape(head,skin,s*0.54,-0.04,0,0.21,0.3,0.18)
+		shape(head,WHITE,s*0.22,0.04,0.55,0.23,0.25,0.06)
+		shape(head,INK,s*0.21,0.044,0.59,0.13,0.18,0.05)
+		shape(head,INK,s*0.22,0.19,0.54,0.28,0.065,0.068,0,s*0.22)
+		var arm=joint(body,s*0.4,0.16,0)
+		arm.name="Arm"+str(s)
+		shape(arm,coat,0,-0.17,0,0.33,0.52,0.34)
+		shape(arm,glove if hero else INK,0,-0.47,0.16,0.44,0.43,0.44)
+		var leg=joint(n,s*0.21,-0.37,0)
+		leg.name="Leg"+str(s)
+		shape(leg,INK,0,-0.22,0,0.34,0.51,0.39)
+		shape(leg,coat,0,-0.45,0.09,0.41,0.32,0.58)
+		shape(leg,WHITE,0,-0.56,0.09,0.4,0.08,0.6,2)
+	shape(head,"813736",0,-0.215,0.48,0.22,0.054,0.045,0,0.12)
+	return n
+
+func defender(x,y):
+	var b=rigid(x,y+0.59,0.62)
+	collider(b,Vector3(0.66,1.16,0.75))
+	var actor=human(false,level+targets.size())
+	actor.reparent(b,false)
+	actor.scale=Vector3.ONE*0.46
+	actor.position.y=-0.12
+	actor.rotation.y=-0.3
+	targets.append([b,b.position,actor])
 
 func build():
-	var x=13.24+0.42*(level%3)
-	var h=1.35
-	for i in 2+level/2:
-		var height=1.25 if level<4 else 1.12
-		var span=1.35-i*0.19
-		for s in [-1,1]:
-			beam(x+s*span,h+height/2,0.53,height,(level+i+s+1)%3!=1)
-		if i==0 or (level>=2 and i==2): sun_token(x,h+0.39)
-		beam(x,h+height+0.15,span*2+0.87,0.3,false)
-		h+=height+0.3
-	sun_token(x,h+0.39)
+	var plan=Campaign.layout(level)
+	var count=plan.size()
+	var unit=level%20
+	var gap=2.08 if count==3 else 2.67+0.24*(unit%3)
+	var center=12.68+0.11*((unit*3+chapter)%5)
+	var span=0.72 if count==3 else (0.86 if count==2 else 1.27)
+	for j in count:
+		var x=center+(j-(count-1)*0.5)*gap
+		var y=1.35
+		var floors=plan[j]
+		for i in floors:
+			var height=0.99+0.067*((unit+j*3+chapter*2+i)%5)
+			var wide=span-0.09*i
+			var solo=(unit+j+i)%4==0 and i==floors-1
+			var offset=0.13*sin(level*2+j*3+i)
+			if solo:
+				beam(x,y+height/2,0.57,height,chapter<3)
+			else:
+				for s in [-1,1]:
+					beam(x+wide*s,y+height/2,0.32+0.023*chapter,height,(unit+j+i+s+chapter)%3!=0)
+			y+=height
+			beam(x+offset,y+0.135,wide*2+0.43,0.27,unit%5==3 and i==0)
+			y+=0.27
+		defender(x+0.14*cos(level+j),y)
+		if count==1 and unit>4:
+			defender(x+0.86,y)
+	if chapter>=2 and unit%4==3:
+		var h=0.65+0.21*chapter
+		beam(9.32,1.35+h/2,0.39,h,true)
 
 func speed():
 	return Vector3(pull.x*6.9,pull.y*6.9,0)
@@ -212,6 +290,7 @@ func drag(e):
 		var v=(anchor-e.position)/74
 		pull=Vector2(clampf(v.x,0,2),clampf(-v.y,-0.35,1.5)).limit_length(2)
 	if e is InputEventMouseButton and not e.pressed:
+		if e.button_index!=MOUSE_BUTTON_LEFT: return
 		if pull.x<0.42:
 			mode="ready"
 			pull=Vector2.ZERO
@@ -229,6 +308,7 @@ func fire():
 	hitbox.shape.radius=0.48
 	ball.add_child(hitbox)
 	ball.linear_velocity=speed()
+	ball.constant_force=Vector3.RIGHT*wind*ball.mass
 	ball.contact_monitor=true
 	ball.max_contacts_reported=6
 	ball.body_entered.connect(impact)
@@ -251,7 +331,11 @@ func finish(success):
 	delay=0.8
 	game.sound("win" if success else "voice")
 	if success:
-		game.data.cash+=40+shots*10
+		rating=clampi(4-(max_shots-shots),1,3)
+		reward=30+shots*10+chapter*5+game.difficulty*10
+		game.data.cash+=reward
+		game.stars[level]=maxi(rating,game.stars[level])
+		game.unlocked=maxi(game.unlocked,mini(99,level+1))
 		game.save()
 
 func tick(dt):
@@ -270,11 +354,23 @@ func tick(dt):
 		if p[2]<0:
 			p[0].queue_free()
 			shards.remove_at(i)
+	for i in range(tumbling.size()-1,-1,-1):
+		var falling=tumbling[i]
+		falling[1].y-=23*dt
+		falling[0].position+=falling[1]*dt
+		falling[0].rotation.z+=dt*8
+		falling[0].scale*=exp(-dt*0.82)
+		if falling[0].position.y < -1:
+			falling[0].queue_free()
+			tumbling.remove_at(i)
 	for i in range(targets.size()-1,-1,-1):
 		var a=targets[i]
-		a[2].rotation.z=t
-		if mode!="end" and shots<3 and a[0].position.distance_to(a[1])>0.44:
+		pose(a[2],t+a[1].x,false,0,absf(a[0].linear_velocity.y)>0.5)
+		if mode!="end" and shots<max_shots and a[1].y-a[0].position.y>0.68:
 			burst(a[0].position,WHITE)
+			a[2].reparent(self)
+			a[2].position.z=2.1
+			tumbling.append([a[2],Vector3(-1.8,0.62,0)])
 			a[0].queue_free()
 			targets.remove_at(i)
 			game.sound("coin")
@@ -336,7 +432,7 @@ func pose_all(dt):
 		dot.visible=mode=="drag"
 		if dot.visible:
 			var u=(i+1)*0.06
-			dot.position=at+speed()*u-Vector3.UP*4.9*u*(u+1.0/60)
+			dot.position=at+speed()*u+Vector3(wind,-9.8,0)*0.5*u*(u+1.0/60)
 			dot.scale=Vector3.ONE*(0.135-0.003*i+0.02*sin(i-t*9))
 			dot.visible=dot.position.y>1.35
 	if not home:

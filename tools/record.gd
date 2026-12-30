@@ -1,9 +1,10 @@
 extends SceneTree
 var g
+var finale=false
 var out=ProjectSettings.globalize_path("res://../build/")
 func snap(title):
 	await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png(out+title+".png")
+	root.get_texture().get_image().save_png(out+("final-" if finale else "")+title+".png")
 func point(pos,pressed):
 	var e=InputEventMouseButton.new()
 	e.position=pos
@@ -15,15 +16,28 @@ func _initialize():
 	await process_frame
 	await process_frame
 	g=current_scene
+	finale="--finale" in OS.get_cmdline_user_args()
+	if finale:
+		g.path="user://demo.cfg"
+		g.stars.fill(2)
+		g.stars[99]=0
+		g.unlocked=99
+		g.course=99
 	g.change("menu")
 	for i in 18: await process_frame
 	await snap("menu")
-	point(g.hud.buttons.sling.get_center(),true)
+	point(g.hud.buttons.map.get_center(),true)
+	for i in 16: await process_frame
+	point(g.hud.buttons.hero1.get_center(),true)
+	for i in 16: await process_frame
+	point(g.hud.buttons["level99" if finale else "level0"].get_center(),true)
 	for i in 12: await process_frame
 	await snap("bay")
 	for n in 3:
 		var start=Vector2(303,409)
-		var target=start+[Vector2(-125,64),Vector2(-132,40),Vector2(-132,47)][n]
+		var target=start+[Vector2(-134,44),Vector2(-132,40),Vector2(-132,47)][n]
+		if finale:
+			target=start+[Vector2(-117.2,89.78),Vector2(-130,70),Vector2(-129,54)][n]
 		point(start,true)
 		for j in 14:
 			var move=InputEventMouseMotion.new()

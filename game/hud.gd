@@ -1,4 +1,6 @@
 extends Control
+const C=preload("res://campaign.gd")
+var vistas=[]
 const N="101d39"
 const B="243c64"
 const Y="ffca36"
@@ -9,6 +11,7 @@ var game
 var buttons={}
 var font=FontVariation.new()
 func _ready():
+	for i in 5: vistas.append(C.texture(i))
 	font.base_font=ThemeDB.fallback_font
 	font.variation_embolden=0.75
 	mouse_filter=MOUSE_FILTER_IGNORE
@@ -73,34 +76,57 @@ func _draw():
 			box(100,443,390*minf(g.timer,1),16,Y)
 			return
 		label("BEST   %d m      •      %d COINS"%[d.best,d.cash],44,341,500,22,M)
-		btn("sling","SUN TOWERS    ▶",86,392,416,Y,72)
-		btn("play","Distance flight",86,479,416,R,58)
+		btn("continue","PLAY    /    LEVEL %02d"%(g.unlocked+1),86,387,416,Y,66)
+		btn("map","100 levels",86,470,202,B,60)
+		btn("play","Distance",302,470,200,R,60)
 		btn("upgrade","Upgrades",86,550,202)
 		btn("shop","Shop",302,550,200)
 		btn("settings","Settings",86,620,416,N,48)
+	elif s=="map":
+		campaign(g)
 	elif s=="sling":
 		var v=g.valley
-		box(28,25,216,68,Y,34)
-		box(32,29,208,60,N,30)
-		label("SUNS    %d / %d"%[v.score,v.score+v.targets.size()],28,40,216,25,Y)
-		box(457,26,366,60,N,30)
-		label("%02d    /    %s"%[v.level+1,v.LEVELS[v.level]],457,38,366,24)
+		box(24,22,246,70,Y,34)
+		box(27,25,240,64,N,32)
+		label("DOWN    %d / %d"%[v.score,v.score+v.targets.size()],24,39,246,24,Y)
+		box(407,26,466,60,N,30)
+		label("%02d    /    %s"%[v.level+1,C.WORLDS[v.chapter]],407,38,466,24)
 		btn("again","Retry",1004,26,138,N,60)
 		btn("hold","II",1160,26,84,N,60)
 		box(34,628,211,63,N,30)
-		label("%d   SHOTS"%v.shots,34,640,211,25,W)
+		label("%d   SHOT%s"%[v.shots,"" if v.shots==1 else "S"],34,640,211,25,W)
+		if v.wind:
+			box(495,96,290,43,N,21)
+			label("WIND   %s   %.2f m/s²"%["←" if v.wind<0 else "→",absf(v.wind)],495,103,290,18,M)
 		if v.mode=="ready":
-			box(307,627,667,66,N,32)
-			label("Drag left and down   •   Release to topple the suns",307,643,667,22,Y)
+			box(284,627,716,66,N,32)
+			label("Drag left and down  •  Drop the guards off their towers",284,643,716,22,Y)
+			btn("map","Levels",1042,625,198,N,63)
+		elif v.mode=="drag":
+			box(287,619,702,78,N,28)
+			var power=v.pull.length()/2
+			box(317,650,210,14,B,7)
+			if power>0.04: box(317,650,210*power,14,Y,7)
+			label("Pull farther to launch" if v.pull.x<0.42 else "%d%%    /    %d°    •    Release to fire"%[roundi(power*100),roundi(rad_to_deg(v.pull.angle()))],535,641,435,21,W)
+			draw_arc(v.anchor,27,0,TAU,30,Color("ffffffa8"),3,true)
+			draw_line(v.anchor,v.anchor+Vector2(-v.pull.x,v.pull.y)*74,Color("ffffff90"),3,true)
+		elif v.mode=="fly":
+			box(1025,628,213,63,N,30)
+			label(C.HEROES[g.hero],1025,640,213,25,M)
 		if v.stopped or (v.mode=="end" and v.delay<=0):
 			buttons.clear()
-			panel("Paused" if v.stopped else ("Suns collected!" if v.won else "Try another angle"))
-			label(v.LEVELS[v.level]+"    /    %d suns"%v.score,320,161,640,26,M)
-			if v.won: label("+%d coins"%(40+v.shots*10),320,216,640,30,Y)
-			if v.stopped: btn("hold","Resume",384,285,512,Y,75)
-			elif v.won: btn("next","Next tower" if v.level<5 else "Play from start",384,285,512,Y,75)
-			btn("again","Try again",384,391,512,R,75)
-			btn("menu","Main menu",384,499,512,B,75)
+			var final=v.level==99
+			panel("Paused" if v.stopped else (("Campaign clear!" if final else "Tower cleared!") if v.won else "Try another angle"))
+			label("%s    /    %d guard%s down"%[C.WORLDS[v.chapter],v.score,"" if v.score==1 else "s"],320,153,640,24,M)
+			if v.won:
+				for j in 3: star(Vector2(484+j*50,232),21,j<v.rating)
+				label("+%d coins"%v.reward,615,207,240,30,Y)
+			elif not v.stopped: label("Try hitting the lowest supports.",320,207,640,22)
+			if v.stopped: btn("hold","Resume",384,282,512,Y,74)
+			elif v.won: btn("next","Campaign map" if final else "Next level   ▶",384,282,512,Y,74)
+			btn("again","Try again",384,380,512,R,70)
+			btn("map","Level select",384,474,512,B,66)
+			btn("menu","Main menu",384,562,512,N,60)
 	elif s=="guide":
 		panel("How to fly")
 		var lines=["Tap when the bar reaches gold.","Grab coins and aim for trampolines.","Tap BOOST to stay airborne.","Spend coins to improve your next run."]
@@ -175,3 +201,50 @@ func _draw():
 		label("Godot Engine   •   MIT License",320,332,640,24)
 		label("godotengine.org/license",320,378,640,20)
 		btn("return","Back",380,542,520,R)
+
+func star(p,r,lit):
+	var points=PackedVector2Array()
+	for i in 10:
+		points.append(p+Vector2.UP.rotated(i*PI/5)*r*(1 if i%2==0 else 0.5))
+	draw_colored_polygon(points,Color(Y if lit else "526d90"))
+
+func campaign(g):
+	var w=g.chapter
+	draw_texture_rect(vistas[w],Rect2(0,0,1280,720),false)
+	box(0,0,1280,720,"06152a75",0)
+	btn("menu","‹   Home",46,34,164,N,58)
+	box(950,33,276,63,N,31)
+	star(Vector2(993,64),19,true)
+	var total=0
+	for r in g.stars: total+=r
+	label("%d   /   300"%total,1018,45,177,24)
+	box(269,23,632,94,"0a1937f5",29)
+	label("WORLD  %02d     /     %s"%[w+1,C.RANKS[w].to_upper()],269,33,632,17,M)
+	label(C.WORLDS[w],269,52,632,39)
+	box(148,139,984,401,"0b1a36ee",32)
+	if w>0: btn("west","‹",39,292,83,N,92)
+	if w<4: btn("east","›",1158,292,83,N,92)
+	for i in 20:
+		var id=w*20+i
+		var x=174+(i%5)*189
+		var y=159+(i/5)*93
+		var locked=id>g.unlocked
+		var current=id==g.unlocked and g.stars[id]==0
+		var color="1a2d4b" if locked else ("ffcb40" if current else "255588")
+		box(x,y+4,174,79,"051832")
+		box(x,y,174,79,color)
+		if locked:
+			label("%02d"%(id+1),x+17,y+18,99,28,"8da5be")
+			draw_arc(Vector2(x+121,y+34),8,PI,TAU,16,Color("7795b6"),4,true)
+			box(x+110,y+34,22,17,"7795b6",4)
+		else:
+			buttons["level"+str(id)]=Rect2(x,y,174,79)
+			label("%02d"%(id+1),x,y+5,174,31,N if current else W)
+			if current: label("PLAY",x,y+46,174,17,N)
+			else:
+				for j in 3: star(Vector2(x+61+j*26,y+57),11,j<g.stars[id])
+	box(148,559,984,116,N,28)
+	btn("mode",C.MODES[g.difficulty]+"   ↻",166,573,197,B,53)
+	label("%d shots   /   Tap to change"%(C.SHOTS[w]+1-g.difficulty),154,638,220,15,M)
+	for i in 3:
+		btn("hero"+str(i),("✓  " if g.hero==i else "")+C.HEROES[i],386+i*240,582,226,Y if g.hero==i else B,66)

@@ -12,21 +12,55 @@ funds, all five upgrade caps, kit purchase, persistence, invalid save data
 and 12 restarts. Run tools/run_tests.sh after importing. The tests use a
 separate config file. See tests.log in the full package.
 
-The Sun Towers suite inspected each resting tower and cleared all six layouts
-using synthetic pointer events at fixed 60 Hz. A separate navigation pass
-checked mid-flight pause and resume, restart, advancing to another level and
-switching to distance mode. The navigation check invokes the win handler
-directly. The six tower clears use simulated shots and actual rigid bodies.
+The campaign test uses Godot physics at a fixed 60 Hz. Each layout settles
+for 60 ticks before the first launch. The suite checks guards for drift
+from their spawn position. It sends synthetic button presses and releases
+through the game's input handler. Aiming uses guard locations and the wind
+model. For difficult levels the script retries with different aim offsets
+(up to nine fresh attempts). A win requires every defender to drop by more
+than 0.68 world units before the shot budget expires. The tests use the
+normal win logic. Playthroughs are independent of the unlock sequence.
 
-Godot Movie Maker captured Palm Bay via software OpenGL on Mesa llvmpipe.
-The clip is a 20 fps offline capture with game audio, not a device benchmark.
-Recreate it from the repository root with a display and a build directory.
+See towers.log (Classic), mode0.log (Casual) and mode2.log (Expert) in
+the package. Each line records shots remaining, the successful attempt and
+its pull vectors. These are solvability checks, not human playtesting.
+Navigation tests separately cover pausing a moving projectile, resuming,
+retrying, unlocking, refusing a locked level, reloading selections,
+difficulty budgets and returning to Distance. The navigation suite calls
+the win handler directly to isolate save and unlock logic.
+
+Godot Movie Maker captures a run via software OpenGL and scripted controls.
+The video uses 20 fps offline capture. To record without touching progress,
+set XDG_DATA_HOME to a temporary directory and run the following command
+on a display from the repository root with a build directory.
 
     godot --path game --fixed-fps 20 --write-movie build/run.avi --script ../tools/record.gd
 
-Run tools/run_tests.sh after importing to rerun all headless checks. Tests
-use test.cfg. The movie script uses the regular local profile and can add coins.
+tools/preview.gd uses a temporary test profile and sample progress for its
+level map screenshot. The game starts with level 1 unlocked. Re-run
+tools/run_tests.sh after importing the project for the headless suites.
 
 No phone appeared in adb devices. Android installation, device speed, touch
 and haptics are untested. The stock Godot template targets SDK 36 using
 installed Build Tools 35.0.1. See signature.txt for APK verification.
+
+tools/progress.gd moves a guard sideways and then down to test the scoring
+threshold. It invokes the win handler for subsequent stages to test the
+entire sequence of unlocks, reload, preservation of a better rating and reset.
+These transition checks are separate from the 300 physics-based clears.
+tools/record.sh creates both videos under an isolated temporary profile.
+For the final level capture it sets prior levels to two stars so the last
+stage can be accessed directly. The actual shots are scripted drag inputs.
+
+## Version 2.0 verification
+
+| Mode | Cleared | Levels requiring a retry | Most attempts |
+|---|---:|---:|---:|
+| Casual | 100 | 3 | 2 |
+| Classic | 100 | 7 | 3 |
+| Expert | 100 | 11 | 4 |
+
+There were no initial guard stability warnings. The generated layouts use
+20 plan templates with chapter-specific changes for the 100 tower
+layouts. Test wins demonstrate a solution under the tested physics settings.
+A phone's timing and human accuracy may differ.

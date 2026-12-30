@@ -1,3 +1,3 @@
-The procedural Godot game runs on desktop with software OpenGL. The Android
-debug build is intended for ARM devices. No physical phone or emulator was
-available. See QA_REPORT.md and KNOWN_ISSUES.md before distribution.
+Version 2.0 is an offline 100-level tower game with a separate distance mode.
+The Android debug build targets ARM devices. Check QA_REPORT.md for details
+on automated gameplay, rendered previews and device testing limitations.
