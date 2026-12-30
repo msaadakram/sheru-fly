@@ -4,10 +4,10 @@ cd "$(dirname "$0")/.."
 mkdir -p build
 temp=$(mktemp -d)
 zip -q -r "$temp/Source.zip" game tools *.md .gitignore -x 'game/.godot/*' '*.keystore' '*.jks' '*.fbx' '*.pyc'
-zip -q "$temp/Assets.zip" game/{art.gd,stage.gd,sling.gd,campaign.gd,valley.png,worlds.png,icon.png,*.wav} tools/media.py ASSET_LICENSES.md
+zip -q "$temp/Assets.zip" game/{art.gd,stage.gd,sling.gd,campaign.gd,valley.png,worlds.png,skies.png,icon.png,*.wav} tools/media.py ASSET_LICENSES.md
 cd build
 sha256sum Sheru.apk >SHA256SUMS
-zip -q -j -0 "$temp/Sheru-Package.zip" "$temp/Source.zip" "$temp/Assets.zip" Sheru.apk SHA256SUMS signature.txt tests.log visual.log mode0.log mode2.log towers.log navigation.log progress.log gameplay.mp4 finale.mp4 finale.log *.png ../QA_REPORT.md ../README.md
+zip -q -j -0 "$temp/Sheru-Package.zip" "$temp/Source.zip" "$temp/Assets.zip" Sheru.apk SHA256SUMS signature.txt tests.log visual.log mode0.log mode2.log towers.log navigation.log progress.log controls.log screens.log gameplay.mp4 finale.mp4 finale.log *.png ../QA_REPORT.md ../README.md
 for f in "$temp"/*.zip; do
  unzip -tq "$f"
  mv "$f" .

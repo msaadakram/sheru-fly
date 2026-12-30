@@ -22,11 +22,11 @@ func _initialize():
 	g=current_scene
 	g.set_physics_process(false)
 	g.change("menu")
-	await snap("menu")
-	for title in ["upgrade","settings","shop"]:
+	await snap("distance-menu")
+	for title in ["upgrade","settings","studio"]:
 		tap(title)
 		await snap(title)
-		tap("back")
+		tap("menu" if title=="studio" else "back")
 		await process_frame
 	tap("play")
 	await snap("guide")

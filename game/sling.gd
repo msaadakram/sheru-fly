@@ -46,6 +46,7 @@ func setup(g,idx,menu=false):
 	game=g
 	level=idx
 	chapter=level/20
+	region=chapter if game.scenery_id==0 else 4+game.scenery_id
 	max_shots=Campaign.SHOTS[chapter]+1-g.difficulty
 	shots=max_shots
 	if chapter>=2 and level%20>=5: wind=(-1 if level%2 else 1)*(chapter-1)*0.55
@@ -63,15 +64,16 @@ func setup(g,idx,menu=false):
 	var bg=StandardMaterial3D.new()
 	bg.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
 	bg.albedo_texture=preload("res://valley.png")
-	if chapter>0:
-		bg.albedo_texture=preload("res://worlds.png")
+	if region>0:
+		bg.albedo_texture=preload("res://worlds.png") if region<=4 else preload("res://skies.png")
 		bg.uv1_scale=Vector3(0.49,0.49,1)
-		bg.uv1_offset=Vector3(0.005+0.5*((chapter-1)%2),0.005+0.5*((chapter-1)/2),0)
+		bg.uv1_offset=Vector3(0.005+0.5*((region-1)%2),0.005+0.5*(((region-1)%4)/2),0)
 	coast.material_override=bg
 	coast.position=Vector3(8,4.55,-11)
 	add_child(coast)
 	var c=g.palette[g.data.skin]
 	lion=fighter(true,c[0],c[1]) if g.hero==0 else human(true,g.hero,c[0])
+	outfit(lion,c)
 	lion.rotation_order=EULER_ORDER_ZYX
 	sap=fighter(false,INK,GREEN)
 	sap.rotation.y=0.51
@@ -79,6 +81,15 @@ func setup(g,idx,menu=false):
 	sap.position=Vector3(1.23,2.12,0)
 	sap.get_node("Body/Head").scale=Vector3.ONE*1.17
 	lion.get_node("Body/Head").scale=Vector3.ONE*1.16
+	for eye in lion.get_node("Body/Head").get_children():
+		if eye is MeshInstance3D and eye.position.y>0 and eye.position.y<0.09:
+			eyes.append([eye,eye.scale.y])
+	studio=home
+	if studio:
+		sap.visible=false
+		preview()
+		return
+	if game.precise: set_precision()
 	fork=joint(self,ORIGIN.x,1.34)
 	wood(fork,0,0.52,0,0.45,1.47,0)
 	for s in [-1,1]:
@@ -95,9 +106,6 @@ func setup(g,idx,menu=false):
 		shape(pouch,GOLD,side*0.36,0.08,0.44,0.12,0.12,0.05)
 	for i in 9:
 		streak.append(shape(self,c[2] if i%2 else WHITE,0,0,0,0.05,0.05,0.05))
-	for eye in lion.get_node("Body/Head").get_children():
-		if eye is MeshInstance3D and eye.position.y>0 and eye.position.y<0.09:
-			eyes.append([eye,eye.scale.y])
 	for i in [27,19,11][game.difficulty]:
 		trail.append(shape(self,WHITE,0,0,0,0.1,0.1,0.1))
 	world=joint(self)
@@ -110,13 +118,7 @@ func setup(g,idx,menu=false):
 	for j in 14:
 		var glint=shape(self,"fff4bf",0,0,-0.5,0.09,0.09,0.09,1)
 		sun_glints.append(glint)
-	if home:
-		camera.size=5.1
-		camera.position=Vector3(1.17,3.16,18)
-		coast.position=Vector3(1.17,3.16,-11)
-		coast.scale=Vector3.ONE*0.58
-	else:
-		build()
+	build()
 	pose_all(0.01)
 
 func wood(n,x,y,z,w,h,a):
@@ -126,10 +128,10 @@ func wood(n,x,y,z,w,h,a):
 
 func palm(x,y,z,s):
 	var tree=joint(self,x,y,z)
-	if chapter==2:
+	if region in [2,7]:
 		for i in 5: shape(tree,"f7ffff" if i%2 else "236598",0,1+i*0.89,0,3.3-i*0.5,2.1,2,3)
 		return
-	if chapter==4:
+	if region in [4,6]:
 		for i in 3: shape(tree,["411c79","61ffff","c05eff"][i],0,1.47+i*0.69,0,1.35-i*0.41,4.6+i*0.54,1.4,3)
 		return
 	tree.scale=Vector3.ONE*s
@@ -144,7 +146,7 @@ func palm(x,y,z,s):
 	for i in 3: shape(tree,"854224",-0.23+i*0.32,4.8+sin(i*3)*0.4,0.37,0.47,0.58,0.5)
 
 func island(x,w,h):
-	var tint=Campaign.LAND[chapter]
+	var tint=Campaign.LAND[region]
 	var base=StaticBody3D.new()
 	world.add_child(base)
 	base.position=Vector3(x,h-1,0)
@@ -277,7 +279,7 @@ func speed():
 	return Vector3(pull.x*6.9,pull.y*6.9,0)
 
 func pointer(e):
-	if stopped or mode!="ready": return
+	if stopped or game.precise or mode!="ready": return
 	if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT:
 		if e.pressed:
 			anchor=e.position
@@ -297,6 +299,11 @@ func drag(e):
 		else: fire()
 
 func fire():
+	last_pull=pull
+	for n in previous_path: n.free()
+	previous_path.clear()
+	for dot in trail:
+		if dot.visible: previous_path.append(shape(self,"ffbd35",dot.position.x,dot.position.y,-0.2,0.068,0.068,0.068))
 	shots-=1
 	mode="fly"
 	age=0
@@ -341,6 +348,10 @@ func finish(success):
 func tick(dt):
 	if stopped: return
 	t+=dt
+	if studio:
+		showcase(dt)
+		return
+	pulse=maxf(0,pulse-dt)
 	age+=dt
 	kick=maxf(0,kick-dt*2.6)
 	flourish=maxf(0,flourish-dt)
@@ -382,19 +393,21 @@ func tick(dt):
 			ball.queue_free()
 			ball=null
 			pull=Vector2.ZERO
+			if game.precise: set_precision()
 			mode="ready"
 	pose_all(dt)
 
 func pose_all(dt):
 	var flying=mode=="fly"
-	var tension=pull.length()/2 if mode=="drag" else 0.0
+	var aiming=mode=="drag" or (game.precise and mode=="ready")
+	for marker in previous_path: marker.visible=aiming
+	var tension=pull.length()/2 if aiming else 0.0
 	var snap=kick*sin(age*41)
-	var at=ORIGIN-Vector3(pull.x,pull.y,0) if mode=="drag" else ORIGIN+Vector3(0.42*snap,0.12*snap,0)
+	var at=ORIGIN-Vector3(pull.x,pull.y,0) if aiming else ORIGIN+Vector3(0.42*snap,0.12*snap,0)
 	pouch.position=at+Vector3(0,-0.83+tension*0.14,0.71)
 	pouch.rotation.z=0.13*tension
 	if flying: at=ball.position
-	for eye in eyes:
-		eye[0].scale.y=eye[1]*(1-0.92*pow(maxf(0,cos(2.2*t)),120))
+	facial_motion()
 	for j in sun_glints.size():
 		var glint=sun_glints[j]
 		glint.position=Vector3(fposmod(j*3.57+t*0.41,16),1.8+fposmod(j*1.44,4)+0.32*sin(t+j),-0.5)
@@ -404,7 +417,7 @@ func pose_all(dt):
 		var spark=streak[j]
 		spark.visible=flying and age>(j+1)/60.0 and ball.linear_velocity.length()>4
 		spark.position=streak[j-1].position if j else at+Vector3(0,0,0.36)
-		spark.scale=Vector3.ONE*(0.17-0.017*j)
+		spark.scale=Vector3.ONE*(0.17-0.017*j+pulse*0.56)
 	lion.position=at+Vector3(0,0.04*sin(t*3) if not flying else 0,0.58)
 	var scale_goal=0.55 if flying else 0.87
 	lion.scale=Vector3.ONE*lerpf(lion.scale.x,scale_goal,1-exp(-18*dt))
@@ -429,7 +442,7 @@ func pose_all(dt):
 		rope.scale=Vector3(0.14,offset.length(),0.14)
 	for i in trail.size():
 		var dot=trail[i]
-		dot.visible=mode=="drag"
+		dot.visible=aiming
 		if dot.visible:
 			var u=(i+1)*0.06
 			dot.position=at+speed()*u+Vector3(wind,-9.8,0)*0.5*u*(u+1.0/60)
@@ -458,3 +471,155 @@ func toggle_pause():
 	if mode=="drag":
 		mode="ready"
 		pull=Vector2.ZERO
+
+var skill_ready=true
+var precision_angle=25.0
+var precision_power=90.0
+var yaw=-0.38
+var pulse=0.0
+var region=0
+var previous_path=[]
+var last_pull=Vector2.ZERO
+var studio=false
+
+func preview():
+	camera.size=4.8
+	camera.position=Vector3(0,0.43,18)
+	coast.position=Vector3(0,0.43,-11)
+	coast.scale=Vector3.ONE*0.55
+	var pos=1.87
+	lion.position=Vector3(pos,-0.04,0)
+	lion.rotation.y=yaw
+	var platform=joint(self,pos,-1.03,0)
+	platform.rotation.x=0.14
+	for i in 4:
+		shape(platform,[INK,TEAL,INK,GOLD][i],0,-0.12*i,0,2.6-0.08*i,0.14,2.6-0.08*i,2)
+	shape(platform,"090f24",0,0.084,0,1.51,0.03,1.21)
+	for i in 22:
+		var a=TAU*i/22.0
+		sun_glints.append(shape(self,GOLD if i%2 else WHITE,pos+1.53*cos(a),0.32+1.51*sin(a),-1,0.08,0.08,0.08,1,a))
+
+func showcase(dt):
+	facial_motion()
+	var reveal=1.0-pow(1-minf(t*3.2,1),3)
+	lion.scale=Vector3.ONE*(0.82+0.18*reveal)
+	lion.rotation.y=yaw+0.14*sin(1.7*t)+0.6*(1-reveal)
+	pose(lion,t,false,0)
+	var body=lion.get_node("Body")
+	body.rotation.z=0.025*sin(t*2.3)
+	for s in [-1,1]:
+		var arm=body.get_node("Arm"+str(s))
+		var jab=pow(maxf(0,cos(t*2.4+s*0.58)),12)
+		arm.rotation.x=-1.03-0.54*jab+0.08*sin(t*3+s)
+		arm.rotation.z=s*(0.56-jab*0.42)
+		arm.position.z=0.24*jab
+	for i in sun_glints.size():
+		var n=sun_glints[i]
+		n.rotation.z+=dt
+		n.scale=Vector3.ONE*(0.044+0.041*sin(i*2.2+t*3))
+
+func facial_motion():
+	for eye in eyes:
+		eye[0].scale.y=eye[1]*(1-0.92*pow(maxf(0,cos(2.2*t+1.2)),120))
+	var tail=lion.get_node_or_null("Body/Swish")
+	if tail: tail.rotation.z=sin(t*4)*0.33
+
+func outfit(actor,c):
+	var head=actor.get_node("Body/Head")
+	var torso=actor.get_node("Body")
+	var trim=c[2]
+	if game.hero in [3,4]:
+		for part in head.get_children(): part.free()
+		if game.hero==3:
+			var fur="ff7526"
+			shape(head,fur,0,0,0,1.27,1.12,1)
+			for side in [-1,1]:
+				shape(head,fur,side*0.44,0.47,0,0.56,0.89,0.48,3,-side*0.34)
+				shape(head,"6d2832",side*0.456,0.50,0.124,0.31,0.53,0.31,3,-side*0.34)
+				shape(head,WHITE,side*0.276,-0.16,0.31,0.69,0.42,0.41,0,side*0.32)
+				shape(head,INK,side*0.242,0.06,0.462,0.166,0.212,0.09,0,-side*0.16)
+				shape(head,WHITE,side*0.24-0.02,0.08,0.51,0.05,0.06,0.04)
+				shape(head,"682a1d",side*0.26,0.213,0.434,0.26,0.068,0.063,0,side*0.25)
+			shape(head,WHITE,0,-0.14,0.49,0.45,0.33,0.43)
+			shape(head,INK,0,-0.072,0.69,0.18,0.135,0.1)
+			var tail=joint(torso,0,-0.29,-0.12)
+			tail.name="Swish"
+			shape(tail,fur,0.65,0.16,-0.36,1.46,0.52,0.5,0,0.51)
+			shape(tail,WHITE,1.24,0.55,-0.36,0.49,0.79,0.53,3,-0.61)
+		else:
+			shape(head,"dbe6ff",0,0.1,0,1.42,1.23,1.15)
+			shape(head,"132049",0,0.065,0.29,1.4,0.96,0.85)
+			for side in [-1,1]:
+				shape(head,"56ffff",side*0.23,0.072,0.685,0.137,0.316,0.07)
+				shape(head,trim,side*0.69,0.05,0,0.22,0.5,0.49,2,PI/2)
+			shape(head,INK,0,0.77,0,0.07,0.31,0.07,2)
+			shape(head,trim,0,0.97,0,0.27,0.27,0.27)
+			shape(head,TEAL,0,-0.147,0.67,0.19,0.032,0.04,1)
+	if game.hero in [1,2]:
+		for s in [-1,1]:
+			shape(head,trim,s*0.59,0.035,-0.02,0.19,0.36,0.37)
+			shape(head,WHITE,s*0.213-0.018,0.073,0.617,0.042,0.05,0.02)
+		shape(head,trim,0,0.52,0.25,0.14,0.72,0.88)
+	if game.hero==0:
+		for s in [-1,1]:
+			shape(head,GOLD,s*0.447,0.17,0.405,0.079,0.19,0.06,0,-s*0.8)
+			shape(head,"f5dfba",s*0.33,-0.24,0.43,0.22,0.33,0.25,3,PI+s*0.5)
+	shape(torso,c[0],0,0.277,0,0.93,0.19,0.71,2)
+	shape(torso,trim,0,0.155,0.347,0.22,0.22,0.07,1,0.79)
+	shape(torso,INK,0,0.155,0.392,0.1,0.1,0.04,1,0.79)
+
+func set_precision():
+	pull=Vector2.RIGHT.rotated(deg_to_rad(precision_angle))*precision_power/50.0
+
+func control(key):
+	if stopped or home: return
+	if key=="skill":
+		if mode!="fly" or not skill_ready or ball.position.y<0: return
+		if game.hero in [0,4]:
+			var in_range=false
+			for node in world.get_children():
+				if node is RigidBody3D and node!=ball and node.position.distance_to(ball.position)<3.8:
+					in_range=true
+					break
+			if not in_range:
+				game.notify_player("Tap again closer to the tower")
+				return
+			game.notice_time=0
+		skill_ready=false
+		pulse=0.36
+		game.sound("boost")
+		burst(ball.position,GOLD)
+		match game.hero:
+			0,4:
+				for node in world.get_children():
+					if node is RigidBody3D and node!=ball:
+						var diff=node.position-ball.position
+						if diff.length()<3.8:
+							var force=diff.normalized()*(1 if game.hero==0 else -1)
+							node.apply_central_impulse((force+Vector3.UP*0.32)*(3.8-diff.length())*1.62)
+			1: ball.linear_velocity.y=maxf(0,ball.linear_velocity.y)+6.5
+			2: ball.linear_velocity.x+=6.4
+			3: ball.linear_velocity.y=-12
+		return
+	if mode=="drag" and key=="cancelshot":
+		mode="ready"
+		pull=Vector2.ZERO
+		return
+	if mode!="ready": return
+	if key=="fine":
+		game.precise=not game.precise
+		game.save()
+		if game.precise: set_precision()
+		else: pull=Vector2.ZERO
+		return
+	if not game.precise: return
+	match key:
+		"up": precision_angle=minf(65,precision_angle+1)
+		"down": precision_angle=maxf(0,precision_angle-1)
+		"more": precision_power=minf(100,precision_power+2)
+		"less": precision_power=maxf(30,precision_power-2)
+		"shoot":
+			set_precision()
+			fire()
+			return
+	set_precision()

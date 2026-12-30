@@ -4,7 +4,7 @@ Open game/project.godot in Godot 4.7.2 Standard. Run the main scene or use
 `godot --path game` from the repository root. No account or download is needed
 during play. The interface is in English.
 
-Select Play to resume at your highest unlocked stage, or open 100 levels
+Select Play to resume at your highest unlocked stage, or open Levels
 to choose a hero, adjust the difficulty, browse worlds and replay stages.
 Clear a level by dropping every masked guard off their tower before running
 out of shots. Pull left and down, then release. Aim for a support beneath
@@ -22,12 +22,38 @@ The dots preview the path until contact. Later worlds add crosswinds.
 
 Tap the mode button below the level grid to cycle between Classic, Expert
 (one less shot and a shorter guide) and Casual (one extra shot and a longer
-guide). Choose Sheru, Zara or Ayaan. Heroes have identical launch physics.
+guide). All five heroes share the same basic launch physics.
 A one-shot win earns three stars, two shots earn two stars, and other wins
 earn one. Your best rating per stage is shared across modes. Your progress,
 hero, difficulty and coins save locally. Leaving mid-level restarts that level.
 
-In Distance flight, tap the gold end of the moving meter. Tap Boost before landing
+## New in version 3.0
+
+On the home screen, use the arrows to switch heroes. Tap Edit to open Hero
+Studio, drag to rotate, and tap a kit to buy or equip it. Scenery lets you
+keep the current world artwork or use Blossom Lake, Lava Peaks, Aurora Bay
+or Sky Citadel across the lobby and towers. Wind and shot limits still
+follow the level. Your scenery and aiming preferences save locally.
+
+Choose Fine aim for 1° angle steps and 2% power steps. Hold a button to
+repeat, then tap Fire. Gold dots mark the previous predicted trajectory.
+Tap Drag mode to switch back. On desktop use F to switch, arrow keys to
+adjust, Space to fire or use a move, P to pause, and R to retry during play.
+Back or Escape cancels an active drag or toggles pause during a level.
+
+Tap the named move in flight once per level attempt.
+
+| Hero | Move | Effect |
+|---|---|---|
+| Sheru | Shockwave | Push nearby blocks away |
+| Zara | Sky lift | Jump higher |
+| Ayaan | Dash | Increase forward speed |
+| Ember | Dive | Plunge down onto the tower |
+| Bolt | Gravity pulse | Pull nearby blocks inward |
+
+## Distance
+
+In Sheru's Distance flight, tap the gold end of the moving meter. Tap Boost before landing
 to extend a flight. Coins, bounces, launch timing and distance determine the
 payout. Spend it on five upgrades or equip one of three kits. Space or Enter
 also advances the distance play loop. Settings includes a confirmed local reset.

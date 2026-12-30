@@ -11,7 +11,7 @@ var game
 var buttons={}
 var font=FontVariation.new()
 func _ready():
-	for i in 5: vistas.append(C.texture(i))
+	for i in 9: vistas.append(C.texture(i))
 	font.base_font=ThemeDB.fallback_font
 	font.variation_embolden=0.75
 	mouse_filter=MOUSE_FILTER_IGNORE
@@ -26,62 +26,177 @@ func label(t,x,y,w,s,c=W):
 	draw_string(font,p+Vector2(0,2),str(t),HORIZONTAL_ALIGNMENT_CENTER,w,s,Color("08162865"))
 	draw_string(font,p,str(t),HORIZONTAL_ALIGNMENT_CENTER,w,s,Color(c))
 func btn(key,t,x,y,w,c=B,h=64):
+	var dark_text=c==Y
+	if key==hover or key==held: c=Color(c).lightened(0.13).to_html()
 	box(x,y+6,w,h,"0a1730",28)
 	box(x-2,y-2,w+4,h+4,"ffbe38" if c==Y else "48638b",28)
 	box(x,y,w,h,c,27)
-	label(t,x,y+(h-29)/2-2,w,24,N if c==Y else W)
+	label(t,x,y+(h-29)/2-2,w,23,N if dark_text else W)
 	buttons[key]=Rect2(x,y,w,h)
 func panel(title):
 	box(0,0,1280,720,"071530ad",0)
 	box(316,43,648,628,N,32)
 	label(title,320,69,640,38,Y)
+var turning=false
+var hover=""
+var held=""
+var wait_repeat=0.0
+func _process(dt):
+	if held!="" and is_instance_valid(game) and game.state=="sling":
+		wait_repeat-=dt
+		if wait_repeat<=0:
+			game.act(held)
+			wait_repeat=0.085
+
+func go_back():
+	if not is_instance_valid(game): return
+	held=""
+	turning=false
+	game.cooldown=0
+	var s=game.state
+	if s=="sling":
+		if game.valley.mode=="drag": game.act("cancelshot")
+		elif game.valley.mode=="end": game.act("map")
+		else: game.act("hold")
+	elif s=="menu": game.get_tree().quit()
+	elif s in ["settings","upgrade","shop"]: game.act("back")
+	elif s=="pause": game.act("resume")
+	elif s in ["aim","fly"]: game.act("pause")
+	elif s in ["reset","credits"]: game.act("return")
+	else: game.act("menu")
+
 func _input(e):
 	if not game: return
-	if game.state=="sling":
-		var v=game.valley
-		if v.mode=="drag":
-			v.drag(e)
+	var s=game.state
+	if e is InputEventKey and e.pressed:
+		if e.keycode==KEY_ESCAPE and not e.echo:
+			go_back()
 			return
-		if e is InputEventMouseButton and e.pressed:
-			for key in buttons:
-				if buttons[key].has_point(e.position):
-					game.act(key)
-					return
-			v.pointer(e)
+		if s=="sling":
+			var v=game.valley
+			if e.keycode==KEY_P and not e.echo: game.act("hold")
+			if v.stopped or v.mode=="end": return
+			var keys={KEY_UP:"up",KEY_DOWN:"down",KEY_LEFT:"less",KEY_RIGHT:"more"}
+			if keys.has(e.keycode):
+				if not game.precise: game.act("fine")
+				game.act(keys[e.keycode])
+			if e.echo: return
+			if e.keycode==KEY_F: game.act("fine")
+			if e.keycode==KEY_R: game.act("again")
+			if e.keycode in [KEY_SPACE,KEY_ENTER]:
+				if v.mode=="fly": game.act("skill")
+				elif game.precise: game.act("shoot")
+				else: game.act("fine")
+			return
+		if not e.echo and e.is_action_pressed("ui_accept"):
+			var key={"menu":"continue","guide":"skip","aim":"launch","fly":"boost","result":"aim","pause":"resume"}.get(s,"")
+			if key: game.act(key)
 		return
-	if e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT:
+	if e is InputEventMouseButton and not e.pressed:
+		held=""
+		turning=false
+	if s=="sling" and game.valley.mode=="drag":
+		if e is InputEventMouseButton and (e.canceled or e.button_index==MOUSE_BUTTON_RIGHT):
+			game.act("cancelshot")
+		else: game.valley.drag(e)
+		return
+	if e is InputEventMouseMotion:
+		hover=""
 		for key in buttons:
-			if buttons[key].has_point(e.position):
-				game.act(key)
-				return
-		if game.state=="aim": game.act("launch")
-	if e.is_action_pressed("ui_accept"):
-		if game.state in ["menu","guide","aim","fly","result","pause"]:
-			game.act({"menu":"play","guide":"skip","aim":"launch","fly":"boost","result":"aim","pause":"resume"}[game.state])
+			if buttons[key].has_point(e.position): hover=key
+		if held!=hover: held=""
+		if turning and s=="studio": game.valley.yaw+=e.relative.x*0.014
+		return
+	if not (e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT): return
+	for key in buttons:
+		if buttons[key].has_point(e.position):
+			if key in ["up","down","less","more"]:
+				held=key
+				wait_repeat=0.35
+			game.act(key)
+			return
+	if s=="aim": game.act("launch")
+	elif s=="studio" and e.position.x>600: turning=true
+	elif s=="sling": game.valley.pointer(e)
+
 func _draw():
-	if not game: return
 	buttons.clear()
+	if not game: return
+	content()
+	if game.notice_time>0:
+		box(363,18,554,60,"081329",25)
+		label(game.notice,363,31,554,23,Y)
+
+func content():
 	var g=game
 	var d=g.data
 	var f=g.flight
 	var s=g.state
-	if s in ["menu","splash"]:
-		box(44,44,500,632,"101d39f7",36)
-		box(165,86,258,39,Y,19)
-		label("FLYING CHALLENGE",165,92,258,19,N)
-		label("SHERU",44,123,500,94)
-		label("BHAI",44,213,500,88,Y)
-		if s=="splash":
-			box(100,443,390,16,B)
-			box(100,443,390*minf(g.timer,1),16,Y)
-			return
-		label("BEST   %d m      •      %d COINS"%[d.best,d.cash],44,341,500,22,M)
-		btn("continue","PLAY    /    LEVEL %02d"%(g.unlocked+1),86,387,416,Y,66)
-		btn("map","100 levels",86,470,202,B,60)
-		btn("play","Distance",302,470,200,R,60)
-		btn("upgrade","Upgrades",86,550,202)
-		btn("shop","Shop",302,550,200)
-		btn("settings","Settings",86,620,416,N,48)
+	if s in ["menu","splash","studio"]:
+		var detail=s=="studio"
+		var x=42
+		box(x,39,528,649,"08142cea",39)
+		box(x+3,42,522,642,"102446f7",36)
+		box(72,68,214,49,"081934",21)
+		box(306,68,230,49,"081934",21)
+		star(Vector2(104,92),16,true)
+		var stars=0
+		for n in g.stars: stars+=n
+		label("%d / 300"%stars,125,78,141,21,W)
+		draw_circle(Vector2(343,92),14,Color("ed8620"))
+		draw_circle(Vector2(343,91),11,Color(Y))
+		box(341,85,4,12,"dd8223",2)
+		label("%d coins"%d.cash,365,76,155,22,Y)
+		if detail:
+			label("HERO STUDIO",57,150,498,39,W)
+			label(C.MOVES[g.hero].to_upper(),59,218,494,29,M)
+			label(C.HINTS[g.hero],57,267,498,21,W)
+			label("One use per level attempt",57,302,498,17,"add3ee")
+			for i in 3:
+				var equipped=d.skin==i
+				var owned=d.owned[i]
+				var y=360+i*77
+				btn("kit"+str(i),["Classic","Ice Jet","Sun Fire"][i]+"    /    "+("Equipped" if equipped else ("Wear" if owned else "150 coins")),87,y,438,Y if equipped else B,59)
+				draw_circle(Vector2(125,y+29),14,Color(g.palette[i][0]))
+				draw_circle(Vector2(125,y+29),7,Color(g.palette[i][2]))
+			btn("menu","Done",87,597,438,R,60)
+			box(717,51,402,46,N,22)
+			label("Drag your hero to rotate",717,61,402,18)
+		else:
+			label("S H E R U",62,126,487,78,Y)
+			label("BHAI",63,199,486,90,W)
+			if s=="splash":
+				box(93,469,427,14,B)
+				box(93,469,427*minf(1,g.timer),14,Y)
+				return
+			label("F L Y I N G    C H A L L E N G E",54,317,505,19,M)
+			btn("continue","PLAY    /    LEVEL %02d"%(g.unlocked+1),80,375,452,Y,80)
+			btn("map","Levels",80,479,217,B,66)
+			btn("play","Distance",315,479,217,B,66)
+			btn("upgrade","Upgrades",80,569,217,B,66)
+			btn("themes","Scenery",315,569,217,B,66)
+			btn("settings","Settings",1052,42,184,N,57)
+		btn("leftHero","‹",656,566,74,N,70)
+		btn("rightHero","›",1106,566,74,N,70)
+		btn("menu" if detail else "studio",C.HEROES[g.hero]+("    /    OK" if detail else "    /    Edit"),749,566,338,N,70)
+		for i in 5:
+			draw_circle(Vector2(875+21*i,660),8,Color(N))
+			draw_circle(Vector2(875+21*i,660),5,Color(Y if g.hero==i else B))
+	elif s=="themes":
+		box(0,0,1280,720,"071429f9",0)
+		label("Choose your scenery",40,31,1200,41)
+		label("Changes the view in the lobby and tower campaign",40,92,1200,21,M)
+		for i in 5:
+			var col=i%3
+			var x=68+386*col+(193 if i>2 else 0)
+			var y=153+235*(i/3)
+			var active=g.scenery_id==i
+			box(x-5,y-5,370,217,Y if active else B,16)
+			draw_texture_rect(vistas[g.unlocked/20 if i==0 else 4+i],Rect2(x,y,360,165),false)
+			box(x,y+158,360,49,N,6)
+			label(("✓   " if active else "")+C.SCENES[i],x,y+167,360,21,Y if active else W)
+			buttons["sky"+str(i)]=Rect2(x,y,360,207)
+		btn("menu","Back",498,622,284,B,61)
 	elif s=="map":
 		campaign(g)
 	elif s=="sling":
@@ -93,26 +208,43 @@ func _draw():
 		label("%02d    /    %s"%[v.level+1,C.WORLDS[v.chapter]],407,38,466,24)
 		btn("again","Retry",1004,26,138,N,60)
 		btn("hold","II",1160,26,84,N,60)
-		box(34,628,211,63,N,30)
-		label("%d   SHOT%s"%[v.shots,"" if v.shots==1 else "S"],34,640,211,25,W)
-		if v.wind:
-			box(495,96,290,43,N,21)
-			label("WIND   %s   %.2f m/s²"%["←" if v.wind<0 else "→",absf(v.wind)],495,103,290,18,M)
-		if v.mode=="ready":
-			box(284,627,716,66,N,32)
-			label("Drag left and down  •  Drop the guards off their towers",284,643,716,22,Y)
-			btn("map","Levels",1042,625,198,N,63)
+		if v.mode=="ready" and g.precise:
+			btn("fine","Drag mode",25,626,192,N,65)
+			btn("down","−",236,626,71,B,65)
+			box(317,626,132,65,N)
+			label("ANGLE",317,632,132,14,M)
+			label("%d°"%v.precision_angle,317,649,132,24)
+			btn("up","+",460,626,71,B,65)
+			btn("less","−",560,626,71,B,65)
+			box(642,626,132,65,N)
+			label("POWER",642,632,132,14,M)
+			label("%d%%"%v.precision_power,642,649,132,24)
+			btn("more","+",785,626,71,B,65)
+			btn("shoot","FIRE    /    %d left"%v.shots,889,620,360,Y,72)
+		else:
+			box(27,625,200,65,N,30)
+			label("%d   SHOT%s"%[v.shots,"" if v.shots==1 else "S"],27,640,200,24,W)
+		if v.mode=="ready" and not g.precise:
+			box(247,624,721,66,N,32)
+			label("Pull left and down   •   Knock the guards off",247,639,721,23,W)
+			btn("fine","Fine aim",987,623,266,Y,66)
 		elif v.mode=="drag":
-			box(287,619,702,78,N,28)
+			box(253,619,955,78,N,28)
 			var power=v.pull.length()/2
-			box(317,650,210,14,B,7)
-			if power>0.04: box(317,650,210*power,14,Y,7)
-			label("Pull farther to launch" if v.pull.x<0.42 else "%d%%    /    %d°    •    Release to fire"%[roundi(power*100),roundi(rad_to_deg(v.pull.angle()))],535,641,435,21,W)
+			box(282,650,187,14,B,7)
+			if power>0.04: box(282,650,187*power,14,Y,7)
+			label("Pull farther to launch" if v.pull.x<0.42 else "%d%%    /    %d°    •    Release to fire"%[roundi(power*100),roundi(rad_to_deg(v.pull.angle()))],476,641,400,21,W)
+			label("Return to start to cancel",871,643,325,18,M)
 			draw_arc(v.anchor,27,0,TAU,30,Color("ffffffa8"),3,true)
 			draw_line(v.anchor,v.anchor+Vector2(-v.pull.x,v.pull.y)*74,Color("ffffff90"),3,true)
 		elif v.mode=="fly":
-			box(1025,628,213,63,N,30)
-			label(C.HEROES[g.hero],1025,640,213,25,M)
+			box(263,629,555,55,N,26)
+			label(C.HINTS[g.hero] if v.skill_ready else "Special move used",270,642,541,20,M)
+			if v.skill_ready: btn("skill",C.MOVES[g.hero].to_upper(),853,608,394,Y,78)
+			else: label(C.HEROES[g.hero],866,630,360,27)
+		if v.pulse>0 and is_instance_valid(v.ball):
+			var center=v.camera.unproject_position(v.ball.position)
+			draw_arc(center,24+220*(1-v.pulse/0.36),0,TAU,64,Color(1,0.94,0.5,v.pulse*2.5),6,true)
 		if v.stopped or (v.mode=="end" and v.delay<=0):
 			buttons.clear()
 			var final=v.level==99
@@ -246,5 +378,5 @@ func campaign(g):
 	box(148,559,984,116,N,28)
 	btn("mode",C.MODES[g.difficulty]+"   ↻",166,573,197,B,53)
 	label("%d shots   /   Tap to change"%(C.SHOTS[w]+1-g.difficulty),154,638,220,15,M)
-	for i in 3:
-		btn("hero"+str(i),("✓  " if g.hero==i else "")+C.HEROES[i],386+i*240,582,226,Y if g.hero==i else B,66)
+	for i in 5:
+		btn("hero"+str(i),("✓ " if g.hero==i else "")+C.HEROES[i],384+i*146,582,132,Y if g.hero==i else B,66)

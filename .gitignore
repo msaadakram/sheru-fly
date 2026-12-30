@@ -5,3 +5,4 @@ build/
 *.idsig
 build-classic/
 build-v11/
+build-v20/

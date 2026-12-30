@@ -36,7 +36,7 @@ on a display from the repository root with a build directory.
 
     godot --path game --fixed-fps 20 --write-movie build/run.avi --script ../tools/record.gd
 
-tools/preview.gd uses a temporary test profile and sample progress for its
+tools/gallery.gd uses a temporary test profile and sample progress for its
 level map screenshot. The game starts with level 1 unlocked. Re-run
 tools/run_tests.sh after importing the project for the headless suites.
 
@@ -52,15 +52,26 @@ tools/record.sh creates both videos under an isolated temporary profile.
 For the final level capture it sets prior levels to two stars so the last
 stage can be accessed directly. The actual shots are scripted drag inputs.
 
-## Version 2.0 verification
+## Version 3.0 verification
 
 | Mode | Cleared | Levels requiring a retry | Most attempts |
 |---|---:|---:|---:|
 | Casual | 100 | 3 | 2 |
-| Classic | 100 | 7 | 3 |
-| Expert | 100 | 11 | 4 |
+| Classic | 100 | 6 | 2 |
+| Expert | 100 | 14 | 7 |
 
 There were no initial guard stability warnings. The generated layouts use
 20 plan templates with chapter-specific changes for the 100 tower
 layouts. Test wins demonstrate a solution under the tested physics settings.
 A phone's timing and human accuracy may differ.
+
+The controls suite loads an older save without the new preferences, rotates
+a hero, cancels a drag, checks angle and power limits, blocks duplicate
+shots, and verifies that pause and out-of-range taps preserve abilities.
+It checks single use for all five moves and reloads the new preferences.
+The campaign clears use drag inputs without special moves.
+
+The 3.0 Android debug build uses the same signing certificate as the 2.0
+APK. Its application ID is unchanged. The manifest targets SDK 36 with a
+minimum of 24. Verification passed for v2 and v3 signatures, ZIP integrity
+and alignment. The only requested permission is vibration.

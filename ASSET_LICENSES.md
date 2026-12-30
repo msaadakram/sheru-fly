@@ -12,3 +12,7 @@ art, layouts or characters are included.
 The new four-world panoramic atlas game/worlds.png was generated with
 ImageGen for this project. game/campaign.gd selects regions. The playable
 human heroes and defenders are built from original code in game/sling.gd.
+
+game/skies.png contains four new ImageGen landscapes for this project.
+Ember, Bolt, their outfits and the studio turntable use original procedural
+geometry in game/sling.gd.

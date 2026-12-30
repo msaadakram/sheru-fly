@@ -34,7 +34,16 @@ var chapter=0
 var stars=PackedInt32Array()
 var unlocked=0
 var difficulty=1
+var scenery_id=0
+var precise=false
+var notice=""
+var notice_time=0.0
+func notify_player(text):
+	notice=text
+	notice_time=1.6
 func reset_campaign():
+	scenery_id=0
+	precise=false
 	difficulty=1
 	stars.resize(100)
 	stars.fill(0)
@@ -47,12 +56,12 @@ func refresh_valley():
 		valley.visible=false
 		valley.queue_free()
 		valley=null
-	art.visible=state not in ["menu","splash","sling"]
+	art.visible=state not in ["menu","splash","sling","studio","themes"]
 	cam.current=art.visible
 	if not art.visible:
 		valley=preload("res://sling.gd").new()
 		add_child(valley)
-		valley.setup(self,course,state!="sling")
+		valley.setup(self,unlocked if state!="sling" else course,state!="sling")
 
 var palette=[["ef3045","192b53","ffbe22"],["1aa9ff","4935ab","26faff"],["feaa16","96224d","ff6677"]]
 
@@ -120,6 +129,8 @@ func save():
 	cfg.set_value("save","game",data)
 	cfg.set_value("towers","stars",stars)
 	cfg.set_value("towers","hero",hero)
+	cfg.set_value("towers","scenery",scenery_id)
+	cfg.set_value("towers","precise",precise)
 	cfg.set_value("towers","difficulty",difficulty)
 	return cfg.save(path)
 
@@ -149,7 +160,11 @@ func read_save():
 	var challenge=cfg.get_value("towers","difficulty",1)
 	if challenge is int: difficulty=clampi(challenge,0,2)
 	var selected=cfg.get_value("towers","hero",0)
-	if selected is int: hero=clampi(selected,0,2)
+	if selected is int: hero=clampi(selected,0,4)
+	var theme_id=cfg.get_value("towers","scenery",0)
+	if theme_id is int: scenery_id=clampi(theme_id,0,4)
+	var control=cfg.get_value("towers","precise",false)
+	if control is bool: precise=control
 	course=unlocked
 	chapter=course/20
 
@@ -169,6 +184,8 @@ func sound(id):
 	a.play()
 
 func change(s):
+	notice_time=0
+	hud.buttons.clear()
 	state=s
 	refresh_valley()
 	timer=0
@@ -188,10 +205,18 @@ func change(s):
 func cost(i): return roundi(100*pow(1.35,data.up[i]))
 
 func act(key):
+	if key in ["up","down","more","less","fine","shoot","skill","cancelshot"]:
+		if state=="sling" and valley: valley.control(key)
+		return
 	if cooldown>0: return
 	cooldown=0.16
 	sound("tap")
 	match key:
+		"studio","themes": change(key)
+		"leftHero","rightHero":
+			hero=posmod(hero+(1 if key=="rightHero" else -1),5)
+			refresh_valley()
+			save()
 		"sling","again": change("sling")
 		"next":
 			if course==99:
@@ -251,22 +276,35 @@ func act(key):
 					change("sling")
 				return
 			var i=int(key.right(1))
+			if key.begins_with("sky"):
+				scenery_id=i
+				save()
+				change("menu")
+				return
 			if key.begins_with("hero"):
 				hero=i
 				save()
 				return
 			if key.begins_with("buy"):
-				if data.up[i]>=CAPS[i] or data.cash<cost(i): return
+				if data.up[i]>=CAPS[i]:
+					notify_player("Maximum level reached")
+					return
+				if data.cash<cost(i):
+					notify_player("Need %d more coins"%(cost(i)-data.cash))
+					return
 				data.cash-=cost(i)
 				data.up[i]+=1
 				sound("win")
 			elif key.begins_with("kit"):
 				if not data.owned[i]:
-					if data.cash<150: return
+					if data.cash<150:
+						notify_player("Need %d more coins"%(150-data.cash))
+						return
 					data.cash-=150
 					data.owned[i]=true
 				data.skin=i
 				actors()
+				if state=="studio": refresh_valley()
 			elif key.begins_with("set"):
 				data.settings[i]=not data.settings[i]
 				settings()
@@ -289,6 +327,7 @@ func reset_props():
 	particles.clear()
 
 func _physics_process(dt):
+	notice_time=maxf(0,notice_time-dt)
 	cooldown=maxf(0,cooldown-dt)
 	timer+=dt
 	if valley: valley.tick(dt)
@@ -374,10 +413,13 @@ func _process(dt):
 	scenery()
 
 func _notification(what):
+	if what==NOTIFICATION_WM_GO_BACK_REQUEST and hud:
+		hud.go_back()
+
 	if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT] and state=="sling" and valley and not valley.stopped:
 		cooldown=0
 		act("hold")
-	if what==NOTIFICATION_APPLICATION_PAUSED and state in ["aim","fly"]:
+	if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT] and state in ["aim","fly"]:
 		previous=state
 		change("pause")
 

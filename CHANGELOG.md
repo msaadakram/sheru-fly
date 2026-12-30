@@ -16,3 +16,10 @@ a redesigned home screen and tower tests. Distance flight remains available.
 Added 100 stages across five themed worlds, two playable human characters,
 masked defenders, drop scoring, three difficulty presets, crosswinds, aim
 readouts, a campaign grid, persistent hero choice and per-level stars.
+
+## 3.0 debug
+
+Added Ember, Bolt, five active moves, a rotating Hero Studio, four scenery
+overrides, fine aiming, previous trajectory markers and saved preferences.
+Updated campaign navigation, keyboard shortcuts, drag cancellation, Android
+Back handling and purchase feedback. Play and Enter resume the campaign.
