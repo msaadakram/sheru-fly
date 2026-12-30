@@ -6,3 +6,8 @@ articulated characters, launcher, props and city from shared meshes and material
 game/hud.gd draws touch targets in a 1280 by 720 canvas. The game uses the
 Compatibility renderer. No FBX, model textures or standalone animation files
 are needed. Save path is user://flight.cfg. Test mode uses user://test.cfg.
+
+In 1.1 the main menu and Sun Towers use game/sling.gd. It owns a camera,
+the illustrated backdrop, animated foreground and an isolated set of
+Z-constrained rigid bodies. game/hud.gd forwards drag input. Shot preview
+samples the gravity parabola before collision. The two modes share progress.

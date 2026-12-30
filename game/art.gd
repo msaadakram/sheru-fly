@@ -9,8 +9,8 @@ var mats={}
 var meshes=[]
 func _init():
 	var ball=SphereMesh.new()
-	ball.radial_segments=12
-	ball.rings=7
+	ball.radial_segments=20
+	ball.rings=11
 	var tube=CylinderMesh.new()
 	tube.radial_segments=16
 	tube.height=1
@@ -166,9 +166,6 @@ func block(index):
 	shape(n,"45526c",0,-0.2,0,6.01,0.4,6,1)
 	shape(n,"ffd973",0,0.01,1.8,3.6,0.016,0.14,1)
 	shape(n,"dfbc9d",0,-0.24,3,6,0.38,0.2,1)
-	shape(n,"438ba8",0,3,-15,10,6+posmod(index*3,7),4)
-	shape(n,WHITE,0,8+posmod(index,3),-13,5,1,1)
-	shape(n,WHITE,-1,8.45+posmod(index,3),-13,2.4,1.25,1)
 	if zone==4:
 		shape(n,BLUE,0,-0.14,-9,6.1,0.25,13,1)
 		shape(n,RED,0,0,-6,3,0.7,1)

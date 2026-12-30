@@ -23,8 +23,9 @@ func label(t,x,y,w,s,c=W):
 	draw_string(font,p+Vector2(0,2),str(t),HORIZONTAL_ALIGNMENT_CENTER,w,s,Color("08162865"))
 	draw_string(font,p,str(t),HORIZONTAL_ALIGNMENT_CENTER,w,s,Color(c))
 func btn(key,t,x,y,w,c=B,h=64):
-	box(x,y+5,w,h,"09152f")
-	box(x,y,w,h,c)
+	box(x,y+6,w,h,"0a1730",28)
+	box(x-2,y-2,w+4,h+4,"ffbe38" if c==Y else "48638b",28)
+	box(x,y,w,h,c,27)
 	label(t,x,y+(h-29)/2-2,w,24,N if c==Y else W)
 	buttons[key]=Rect2(x,y,w,h)
 func panel(title):
@@ -33,6 +34,18 @@ func panel(title):
 	label(title,320,69,640,38,Y)
 func _input(e):
 	if not game: return
+	if game.state=="sling":
+		var v=game.valley
+		if v.mode=="drag":
+			v.drag(e)
+			return
+		if e is InputEventMouseButton and e.pressed:
+			for key in buttons:
+				if buttons[key].has_point(e.position):
+					game.act(key)
+					return
+			v.pointer(e)
+		return
 	if e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT:
 		for key in buttons:
 			if buttons[key].has_point(e.position):
@@ -60,10 +73,34 @@ func _draw():
 			box(100,443,390*minf(g.timer,1),16,Y)
 			return
 		label("BEST   %d m      •      %d COINS"%[d.best,d.cash],44,341,500,22,M)
-		btn("play","PLAY    ▶",86,410,416,R,83)
-		btn("upgrade","Upgrades",86,521,202)
-		btn("shop","Shop",302,521,200)
-		btn("settings","Settings",86,600,416,N,48)
+		btn("sling","SUN TOWERS    ▶",86,392,416,Y,72)
+		btn("play","Distance flight",86,479,416,R,58)
+		btn("upgrade","Upgrades",86,550,202)
+		btn("shop","Shop",302,550,200)
+		btn("settings","Settings",86,620,416,N,48)
+	elif s=="sling":
+		var v=g.valley
+		box(28,25,216,68,Y,34)
+		box(32,29,208,60,N,30)
+		label("SUNS    %d / %d"%[v.score,v.score+v.targets.size()],28,40,216,25,Y)
+		box(457,26,366,60,N,30)
+		label("%02d    /    %s"%[v.level+1,v.LEVELS[v.level]],457,38,366,24)
+		btn("again","Retry",1004,26,138,N,60)
+		btn("hold","II",1160,26,84,N,60)
+		box(34,628,211,63,N,30)
+		label("%d   SHOTS"%v.shots,34,640,211,25,W)
+		if v.mode=="ready":
+			box(307,627,667,66,N,32)
+			label("Drag left and down   •   Release to topple the suns",307,643,667,22,Y)
+		if v.stopped or (v.mode=="end" and v.delay<=0):
+			buttons.clear()
+			panel("Paused" if v.stopped else ("Suns collected!" if v.won else "Try another angle"))
+			label(v.LEVELS[v.level]+"    /    %d suns"%v.score,320,161,640,26,M)
+			if v.won: label("+%d coins"%(40+v.shots*10),320,216,640,30,Y)
+			if v.stopped: btn("hold","Resume",384,285,512,Y,75)
+			elif v.won: btn("next","Next tower" if v.level<5 else "Play from start",384,285,512,Y,75)
+			btn("again","Try again",384,391,512,R,75)
+			btn("menu","Main menu",384,499,512,B,75)
 	elif s=="guide":
 		panel("How to fly")
 		var lines=["Tap when the bar reaches gold.","Grab coins and aim for trampolines.","Tap BOOST to stay airborne.","Spend coins to improve your next run."]

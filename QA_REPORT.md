@@ -12,19 +12,21 @@ funds, all five upgrade caps, kit purchase, persistence, invalid save data
 and 12 restarts. Run tools/run_tests.sh after importing. The tests use a
 separate config file. See tests.log in the full package.
 
-The rendered pass used Mesa llvmpipe OpenGL 4.5 and synthetic mouse button
-events at UI coordinates. It opened the upgrade, settings and shop screens,
-returned to the main menu, launched, boosted and retried. Screenshots are
-from the Godot scene. Video is sampled every fourth physics tick at 15 fps,
-with the generated gameplay loop added in FFmpeg. No microphone or live
-device recording was used. For a repeat run with a display, create
-build/frames then run the following from the repository root.
+The Sun Towers suite inspected each resting tower and cleared all six layouts
+using synthetic pointer events at fixed 60 Hz. A separate navigation pass
+checked mid-flight pause and resume, restart, advancing to another level and
+switching to distance mode. The navigation check invokes the win handler
+directly. The six tower clears use simulated shots and actual rigid bodies.
 
-    godot --path game --script ../tools/screens.gd -- --test --frames
+Godot Movie Maker captured Palm Bay via software OpenGL on Mesa llvmpipe.
+The clip is a 20 fps offline capture with game audio, not a device benchmark.
+Recreate it from the repository root with a display and a build directory.
 
-The display driver did not support vsync. No Android device appeared in
-adb devices. No hardware performance, battery, vibration or touch claims.
-The software renderer does not represent mobile GPUs. The Android template
-targets SDK 36 and Godot used installed Build Tools 35.0.1. See signature.txt
-for the final build checks. No release key was used. The complete project
-package is assembled by tools/package_project.sh after export and capture.
+    godot --path game --fixed-fps 20 --write-movie build/run.avi --script ../tools/record.gd
+
+Run tools/run_tests.sh after importing to rerun all headless checks. Tests
+use test.cfg. The movie script uses the regular local profile and can add coins.
+
+No phone appeared in adb devices. Android installation, device speed, touch
+and haptics are untested. The stock Godot template targets SDK 36 using
+installed Build Tools 35.0.1. See signature.txt for APK verification.

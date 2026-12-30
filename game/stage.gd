@@ -27,6 +27,20 @@ var blocks={}
 var props={}
 var particles=[]
 var testing=false
+var valley
+var course=0
+func refresh_valley():
+	if is_instance_valid(valley):
+		valley.visible=false
+		valley.queue_free()
+		valley=null
+	art.visible=state not in ["menu","splash","sling"]
+	cam.current=art.visible
+	if not art.visible:
+		valley=preload("res://sling.gd").new()
+		add_child(valley)
+		valley.setup(self,course,state!="sling")
+
 var palette=[["ef3045","192b53","ffbe22"],["1aa9ff","4935ab","26faff"],["feaa16","96224d","ff6677"]]
 
 func _ready():
@@ -43,6 +57,19 @@ func _ready():
 	cam.environment=env
 	cam.projection=Camera3D.PROJECTION_ORTHOGONAL
 	cam.rotation_degrees.x=-6
+	var vista=MeshInstance3D.new()
+	var material=StandardMaterial3D.new()
+	material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_texture=preload("res://valley.png")
+	vista.mesh=QuadMesh.new()
+	vista.mesh.size=Vector2(1.78,1)
+	vista.material_override=material
+	vista.name="Vista"
+	cam.add_child(vista)
+	vista.position.z=-40
+	cam.size=6
+	cam.position=Vector3(-2,3,14)
+	vista.scale=Vector3.ONE*6
 	add_child(cam)
 	var sun=DirectionalLight3D.new()
 	sun.rotation_degrees=Vector3(-37,-28,0)
@@ -113,6 +140,7 @@ func sound(id):
 
 func change(s):
 	state=s
+	refresh_valley()
 	timer=0
 	fade=0
 	if s in ["menu","aim","splash","guide"]:
@@ -121,7 +149,7 @@ func change(s):
 		reset_props()
 		meter=0
 	if not testing:
-		var track=load("res://play.wav" if s in ["aim","fly","punch","pause"] else "res://menu.wav")
+		var track=load("res://play.wav" if s in ["aim","fly","punch","pause","sling"] else "res://menu.wav")
 		if music.stream!=track:
 			music.stream=track
 			music.play()
@@ -134,6 +162,12 @@ func act(key):
 	cooldown=0.16
 	sound("tap")
 	match key:
+		"sling","again": change("sling")
+		"next":
+			course=(course+1)%6
+			change("sling")
+		"hold":
+			valley.toggle_pause()
 		"play": change("guide" if data.tutorial else "aim")
 		"skip":
 			data.tutorial=false
@@ -200,6 +234,7 @@ func reset_props():
 func _physics_process(dt):
 	cooldown=maxf(0,cooldown-dt)
 	timer+=dt
+	if valley: valley.tick(dt)
 	if state=="splash" and timer>1: change("menu")
 	if state=="aim": meter=1-absf(fmod(timer*1.34,2)-1)
 	if state=="punch" and timer>=0.23:
@@ -241,6 +276,7 @@ func scenery():
 
 func _process(dt):
 	hud.queue_redraw()
+	if valley: return
 	if state in ["pause","settings","credits","reset"] and lion.is_inside_tree(): return
 	time+=dt
 	fade=maxf(0,fade-dt)
@@ -275,11 +311,15 @@ func _process(dt):
 	if run: center=Vector3(p.x+(size_target*0.36 if flying else -1.65),maxf(3.38,p.y+2.4),14)
 	var a=1-exp(-dt*9) if flying else 1.0
 	cam.size=lerpf(cam.size,size_target,a)
+	cam.get_node("Vista").scale=Vector3.ONE*cam.size
 	cam.position=cam.position.lerp(center,a)
 	cam.h_offset=sin(time*98)*0.05 if data.settings[3] and fade>0.43 and message!="Coin" else 0
 	scenery()
 
 func _notification(what):
+	if what==NOTIFICATION_APPLICATION_PAUSED and state=="sling" and valley and not valley.stopped:
+		cooldown=0
+		act("hold")
 	if what==NOTIFICATION_APPLICATION_PAUSED and state in ["aim","fly"]:
 		previous=state
 		change("pause")

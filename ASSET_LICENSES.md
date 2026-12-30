@@ -3,3 +3,8 @@ game/art.gd and game/stage.gd. The generated WAV loops, sound cues and icon
 are original project materials from tools/media.py. No uploaded FBX or third
 party music is distributed. Engine and default font credits are available via
 Godot's built-in copyright information and https://godotengine.org/license/.
+
+The panorama in game/valley.png was generated for this project with ImageGen.
+The slingshot, palms, suns, breakable structures and their animations are
+original procedural geometry and code in game/sling.gd. No external game
+art, layouts or characters are included.
