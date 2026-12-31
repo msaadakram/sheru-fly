@@ -2,6 +2,14 @@
 
 ## Version 8.1 · Sound effects
 
+[Download the Android APK](https://github.com/msaadakram/sheru-fly/raw/refs/heads/downloads-v8.1/Sheru.apk) · [Complete package ZIP](https://github.com/msaadakram/sheru-fly/archive/refs/heads/downloads-v8.1.zip) · [Screenshots, sound preview and test results](https://github.com/msaadakram/sheru-fly/tree/downloads-v8.1)
+
+Play 100 missions with 12 heroes and five difficulties. Select **Siege / Tall towers** for six-storey fortresses, mixed materials and pinch zoom. Version 8.1 adds 21 original effects. Switch them on or off in **Settings → Audio FX**.
+
+[Level 1](https://raw.githubusercontent.com/msaadakram/sheru-fly/v8.1/videos/v8.1/gameplay.mp4) · [Siege destruction](https://raw.githubusercontent.com/msaadakram/sheru-fly/v8.1/videos/v8.1/impact.mp4) · [Mission walkthrough](https://raw.githubusercontent.com/msaadakram/sheru-fly/v8.1/videos/v8.1/mission.mp4) · [Family roster](https://raw.githubusercontent.com/msaadakram/sheru-fly/v8.1/videos/v8.1/family.mp4) · [Legend finale](https://raw.githubusercontent.com/msaadakram/sheru-fly/v8.1/videos/v8.1/finale.mp4)
+
+Signed debug APK for ARM devices running Android 7.0 or later. All 500 level and difficulty combinations passed automated checks. Physical Android testing is pending.
+
 Use **Settings → Audio FX** to switch sound effects and voices on or off separately from music. Listen for the sling stretching and snapping, the metal clang of a steel beam, falling masonry, a guard dropping and the ring or crown confirmation. Each hero power uses a different combination of sound and pitch. Distance mode adds spring, balloon, fan, magnet and sand effects.
 
 ## Version 8.0 · Siege
