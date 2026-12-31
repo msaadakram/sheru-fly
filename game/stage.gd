@@ -171,13 +171,13 @@ func read_save():
 	var badges=cfg.get_value("towers","medals",PackedByteArray())
 	if badges is PackedByteArray and badges.size()==100:
 		for i in 100:
-			if stars[i]>0: medals[i]=clampi(badges[i],0,4)
+			if stars[i]>0: medals[i]=clampi(badges[i],0,5)
 	var collected=cfg.get_value("towers","crowns",PackedByteArray())
 	if collected is PackedByteArray and collected.size()==100:
 		for i in 100:
 			if stars[i]>0 and collected[i]==1: crowns[i]=1
 	var challenge=cfg.get_value("towers","difficulty",1)
-	if challenge is int: difficulty=clampi(challenge,0,3)
+	if challenge is int: difficulty=clampi(challenge,0,4)
 	var selected=cfg.get_value("towers","hero",0)
 	if selected is int: hero=clampi(selected,0,Roster.HEROES.size()-1)
 	var theme_id=cfg.get_value("towers","scenery",0)
@@ -205,6 +205,7 @@ func sound(id):
 func change(s):
 	notice_time=0
 	hud.buttons.clear()
+	hud.clear_gesture()
 	state=s
 	refresh_valley()
 	timer=0
@@ -224,6 +225,9 @@ func change(s):
 func cost(i): return roundi(100*pow(1.35,data.up[i]))
 
 func act(key):
+	if key in ["zoom_in","zoom_out","zoom_reset"]:
+		if state=="sling": valley.change_zoom({"zoom_in":1.2,"zoom_out":1/1.2,"zoom_reset":0}[key])
+		return
 	if key in ["up","down","more","less","fine","shoot","skill","cancelshot"]:
 		if state=="sling" and valley: valley.control(key)
 		return
@@ -262,9 +266,15 @@ func act(key):
 		"map":
 			chapter=course/20
 			change("map")
+		"siege":
+			difficulty=4
+			chapter=unlocked/20
+			save()
+			change("map")
+			notify_player("Siege   •   Target red brick and ice")
 		"mode":
-			difficulty=(difficulty+1)%4
-			notify_player(["I   Casual   •   Long guide","II   Classic   •   World finale walls","III   Expert   •   Wind shifts every shot","IV   Legend   •   High walls and shifting wind"][difficulty])
+			difficulty=(difficulty+1)%5
+			notify_player(["I   Casual   •   Long guide","II   Classic   •   World finale walls","III   Expert   •   Wind shifts every shot","IV   Legend   •   High walls and shifting wind","V   Siege   •   Aim at the lower floors"][difficulty])
 			save()
 		"west": chapter=maxi(0,chapter-1)
 		"east": chapter=mini(4,chapter+1)
@@ -457,6 +467,7 @@ func _notification(what):
 		hud.go_back()
 
 	if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT] and state=="sling" and valley and not valley.stopped:
+		hud.clear_gesture()
 		cooldown=0
 		act("hold")
 	if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT] and state in ["aim","fly"]:

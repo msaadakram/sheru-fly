@@ -44,6 +44,7 @@ var coast
 
 func setup(g,idx,menu=false):
 	game=g
+	siege=g.difficulty==4 and not menu
 	level=idx
 	chapter=level/20
 	region=chapter if game.scenery_id==0 else 4+game.scenery_id
@@ -116,21 +117,27 @@ func setup(g,idx,menu=false):
 		var spark_color=c[2] if i%2 else WHITE
 		if colors.size()>0: spark_color=colors[i%colors.size()]
 		streak.append(shape(self,spark_color,0,0,0,0.05,0.05,0.05))
-	for i in [27,19,11,7][game.difficulty]:
+	for i in [27,19,11,7,9][game.difficulty]:
 		trail.append(shape(self,WHITE,0,0,0,0.1,0.1,0.1))
 	world=joint(self)
 	island(1.7,7.8,1.35)
 	island(13.8,9.8,1.35)
 	palm(-0.16,1.36,-2,1.08)
-	palm(16.17,1.34,-2,0.83)
+	if not siege: palm(16.17,1.34,-2,0.83)
 	for x in [1.23,ORIGIN.x]:
 		shape(self,"427b22",x,1.36,1.85,1.37,0.12,0.13)
 	for j in 14:
 		var glint=shape(self,"fff4bf",0,0,-0.5,0.09,0.09,0.09,1)
 		sun_glints.append(glint)
-	build()
+	if siege:
+		build_keep()
+		for node in world.get_children():
+			if node is RigidBody3D: node.freeze=true
+		camera.size=15.2
+		camera.position=Vector3(9.6,6.22,18)
+	else: build()
 	setup_mission()
-	if game.difficulty==3 or (game.difficulty==2 and level%5==4) or (game.difficulty==1 and level%20==19): rampart()
+	if game.difficulty>=3 or (game.difficulty==2 and level%5==4) or (game.difficulty==1 and level%20==19): rampart()
 	pose_all(0.01)
 
 func wood(n,x,y,z,w,h,a):
@@ -164,7 +171,7 @@ func island(x,w,h):
 	world.add_child(base)
 	base.position=Vector3(x,h-1,0)
 	collider(base,Vector3(w,2,3))
-	shape(base,"91442c",0,-0.22,0,w,1.98,2.7,1)
+	shape(base,"91442c",0,-2.22,0,w,5.98,2.7,1)
 	shape(base,tint[1],0,0.78,0,w,0.37,3,1)
 	for i in 13:
 		var u=(i-6)*w/13
@@ -195,11 +202,14 @@ func rigid(x,y,m):
 	b.continuous_cd=true
 	return b
 
-func beam(x,y,w,h,ice):
+func beam(x,y,w,h,ice,kind=""):
+	if kind!="":
+		masonry(x,y,w,h,kind)
+		return
 	var braced=game.difficulty>=2 and h>w and not ice
 	var b=rigid(x,y,1.62 if braced else (0.72 if ice else 1.12))
 	collider(b,Vector3(w,h,0.78))
-	supports.append({"body":b,"ice":ice,"size":Vector3(w,h,0.78),"velocity":Vector3.ZERO,"damage":0.0})
+	supports.append({"body":b,"ice":ice,"kind":"ice" if ice else "wood","size":Vector3(w,h,0.78),"velocity":Vector3.ZERO,"damage":0.0})
 	shape(b,"1edfeb" if ice else HONEY,0,0,0,w,h,0.78,1)
 	shape(b,"a8ffff" if ice else "ffa245",0,0,0.4,w*0.88,h*0.91,0.04,1)
 	if ice:
@@ -319,6 +329,11 @@ func drag(e):
 		else: fire()
 
 func fire():
+	if siege and shots==max_shots:
+		for node in world.get_children():
+			if node is RigidBody3D:
+				node.freeze=false
+				node.sleeping=true
 	last_pull=pull
 	for n in previous_path: n.free()
 	previous_path.clear()
@@ -489,24 +504,43 @@ func pose_all(dt):
 			dot.scale=Vector3.ONE*(0.135-0.003*i+0.02*sin(i-t*9))
 			dot.visible=dot.position.y>1.35
 	if not home:
-		var target=clampf((at.x-4)*0.055,0,0.6) if flying else 0.0
-		camera.position.x=lerpf(camera.position.x,8+target,1-exp(-5*dt))
+		var base=15.2 if siege else 9.0
+		var center=Vector3(9.6,6.22,18) if siege else Vector3(8,4.5,18)
+		var factor=minf(zoom,1) if mode=="drag" else zoom
+		var close=smoothstep(1.0,1.85,factor)
+		var focus=Vector3(13.65,5.91 if siege else 3.85,18)
+		if flying:
+			center.x+=clampf((at.x-4)*0.055,0,0.6)
+			focus.x=clampf(at.x+2.3,6.4,14.3)
+			focus.y=clampf(at.y,focus.y,focus.y+2.6)
+		if not flying: focus.y+=pan_y
+		var blend=1-exp(-9*dt)
+		camera.size=lerpf(camera.size,base/factor,blend)
+		camera.position=camera.position.lerp(center.lerp(focus,close),blend)
 		camera.h_offset=flourish*0.23*sin(t*81) if game.data.settings[3] else 0
-		coast.position.x=8+(camera.position.x-8)*0.68
+		coast.scale=Vector3.ONE*camera.size/9
+		coast.position=Vector3(camera.position.x-close*0.26,camera.position.y,-11)
 
+var zoom=1.0
+var pan_y=0.0
+func change_zoom(factor):
+	if stopped or mode in ["end","drag"]: return
+	zoom=clampf(zoom*factor,0.8,1.9) if factor else 1.0
+	if zoom<=1: pan_y=0.0
 
 func toggle_pause():
 	stopped=not stopped
 	for node in world.get_children():
 		if not node is RigidBody3D: continue
 		if stopped:
-			saved_motion[node]=[node.linear_velocity,node.angular_velocity]
+			saved_motion[node]=[node.linear_velocity,node.angular_velocity,node.sleeping]
 			node.freeze=true
 		else:
-			node.freeze=false
+			node.freeze=siege and shots==max_shots
 			if saved_motion.has(node):
 				node.linear_velocity=saved_motion[node][0]
 				node.angular_velocity=saved_motion[node][1]
+				node.sleeping=saved_motion[node][2]
 	if not stopped: saved_motion.clear()
 	if mode=="drag":
 		mode="ready"
@@ -700,9 +734,12 @@ func stress(dt):
 		var b=piece.body
 		var dv=b.linear_velocity-piece.velocity+Vector3.UP*9.8*dt
 		piece.velocity=b.linear_velocity
-		if dv.length()<1.65: continue
+		if dv.length()<1.65 or piece.kind=="steel": continue
 		var before=piece.damage
-		piece.damage+=dv.length_squared()/(12.25 if piece.ice else (64.0 if b.mass>1.5 else 36.0))
+		var resistance=12.25 if piece.ice else (64.0 if b.mass>1.5 else 36.0)
+		if piece.kind=="brick": resistance=24.0
+		if piece.kind=="stone": resistance=81.0
+		piece.damage+=dv.length_squared()/resistance
 		if piece.damage>=1:
 			supports.remove_at(i)
 			fracture(piece)
@@ -720,7 +757,7 @@ func fracture(piece):
 	var velocity=b.linear_velocity
 	var spin=b.angular_velocity
 	b.queue_free()
-	if not piece.ice:
+	if piece.kind=="wood":
 		# Split along the long dimension, preserving motion at each half's center.
 		var dims=size*(Vector3(0.47,1,1) if horizontal else Vector3(1,0.47,1))
 		for side in [-1,1]:
@@ -736,6 +773,8 @@ func fracture(piece):
 		if shards.size()>=110: break
 		var pos=center+axis*(j-4.5)*maxf(size.x,size.y)*0.09
 		var hue=["c6ffff","36d8ff"] if piece.ice else ["ffc478","c26a2c"]
+		if piece.kind=="brick": hue=["ff9868","992e22"]
+		if piece.kind=="stone": hue=["9bacc3","414a6a"]
 		var chip=shape(self,hue[j%2],pos.x,pos.y,0.93,0.065+j*0.009,0.23,0.09,3 if piece.ice else 1,j)
 		shards.append([chip,velocity*0.42+Vector3(cos(j*2.4),sin(j*2.4)+0.4,0)*(1+j%4),0.52])
 	if t-last_crack>0.085:
@@ -834,11 +873,11 @@ func articulate(dt,flying,tension):
 var wall_height=0.0
 
 func update_wind():
-	var factor=1.0 if game.difficulty==3 else 0.63
+	var factor=1.0 if game.difficulty>=3 else 0.63
 	wind=(1 if (level+max_shots-shots)%2==0 else -1)*factor*(0.85+chapter*0.35+(level%4)*0.14)
 
 func rampart():
-	wall_height=2.66+0.12*chapter+0.13*(level%4)+(0.51 if game.difficulty==3 else 0.0)
+	wall_height=2.66+0.12*chapter+0.13*(level%4)+(0.51 if game.difficulty>=3 else 0.0)
 	var wall=StaticBody3D.new()
 	world.add_child(wall)
 	wall.position=Vector3(7.68,wall_height/2,0)
@@ -1077,3 +1116,58 @@ func bonus_met():
 		2: return skill_ready
 		3: return max_shots-shots<=2
 		_: return not skill_ready
+
+var siege=false
+var tallest=0
+const MASONRY={
+	"brick":[1.2,"892c24","e4663d"],
+	"stone":[2.35,"364364","94a4ba"],
+	"steel":[2.8,"092841","278b99"]
+}
+
+func masonry(x,y,w,h,kind):
+	var spec=MASONRY[kind]
+	var b=rigid(x,y,spec[0])
+	var dims=Vector3(w,h,0.78)
+	collider(b,dims)
+	b.physics_material_override=PhysicsMaterial.new()
+	b.physics_material_override.friction=0.55 if kind=="steel" else 0.92
+	supports.append({"body":b,"ice":false,"kind":kind,"size":dims,"velocity":Vector3.ZERO,"damage":0.0})
+	shape(b,spec[1],0,0,0,w,h,0.78,1)
+	shape(b,spec[2],0,0,0.401,w-0.055,h-0.055,0.04,1)
+	match kind:
+		"brick":
+			for side in [-1,1]:
+				shape(b,"ffce9c",0,side*h/6,0.44,w,0.035,0.025,1)
+			shape(b,"ffce9c",0.05,0,0.44,0.029,h/3,0.025,1)
+		"stone":
+			for side in [-1,1]: shape(b,"c6d0da",0,side*h*0.37,0.44,w,0.052,0.02,1)
+			shape(b,"54678a",0,0,0.435,w*0.47,h*0.53,0.023,1)
+		"steel":
+			for side in [-1,1]:
+				shape(b,"c1f3f2",side*w*0.415,0,0.455,0.118,0.118,0.046)
+				shape(b,"142a42",0,side*h*0.32,0.437,w,0.041,0.023,1)
+			for j in 3: shape(b,GOLD,(j-1)*0.153,0,0.461,0.074,0.16,0.023,1,-0.4)
+
+func build_keep():
+	var count=2 if chapter<2 and level%4!=3 else 3
+	for j in count:
+		var x=10.72+j*2.94+(0.9 if count==2 else 0.0)
+		var floors=3+(level+j*2)%3
+		if j==(level/3)%count: floors=4+chapter/2
+		tallest=maxi(tallest,floors)
+		var y=1.35
+		for i in floors:
+			var height=0.92+0.047*((level+i+j)%4)
+			var span=0.959-i*0.061
+			for side in [-1,1]:
+				var choice=(level+3*j+i*2+(2 if side>0 else 0))%5
+				var kind=["","brick","stone","","brick"][choice]
+				if i==1 and side<0: kind=""
+				beam(x+side*span,y+height/2,0.415,height,choice==0 or (i==1 and side<0),kind)
+			y+=height
+			var girder=i==0 or (i==3 and j%2==0)
+			beam(x,y+0.14,span*2+0.55,0.28,false,"steel" if girder else "")
+			y+=0.28
+		roofs.append(supports.back().body)
+		defender(x,y)

@@ -66,9 +66,44 @@ func go_back():
 	elif s in ["reset","credits"]: game.act("return")
 	else: game.act("menu")
 
+var fingers={}
+var pinching=false
+
+func clear_gesture():
+	fingers.clear()
+	pinching=false
+	held=""
+
 func _input(e):
 	if not game: return
 	var s=game.state
+	if s=="sling":
+		var view=game.valley
+		if e is InputEventScreenTouch:
+			if e.pressed:
+				fingers[e.index]=e.position
+				if fingers.size()==2:
+					pinching=true
+					held=""
+					game.act("cancelshot")
+			else:
+				fingers.erase(e.index)
+				if fingers.is_empty(): pinching=false
+			return
+		if e is InputEventScreenDrag and fingers.has(e.index):
+			if fingers.size()==2:
+				var other=fingers.values()[1 if fingers.keys()[0]==e.index else 0]
+				var distance=fingers[e.index].distance_to(other)
+				if distance>12:
+					view.change_zoom(e.position.distance_to(other)/distance)
+					if view.zoom>1 and not view.stopped:
+						view.pan_y=clampf(view.pan_y+(e.position.y-fingers[e.index].y)*view.camera.size/1440,-2,2)
+			fingers[e.index]=e.position
+			return
+		if pinching and e is InputEventMouse: return
+		if e is InputEventMouseButton and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+			if e.pressed: view.change_zoom(1.15 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1/1.15)
+			return
 	if e is InputEventKey and e.pressed:
 		if e.keycode==KEY_ESCAPE and not e.echo:
 			go_back()
@@ -77,6 +112,9 @@ func _input(e):
 			var v=game.valley
 			if e.keycode==KEY_P and not e.echo: game.act("hold")
 			if v.stopped or v.mode=="end": return
+			if e.keycode in [KEY_EQUAL,KEY_PLUS,KEY_KP_ADD]: v.change_zoom(1.15)
+			if e.keycode in [KEY_MINUS,KEY_KP_SUBTRACT]: v.change_zoom(1/1.15)
+			if e.keycode==KEY_0: v.change_zoom(0)
 			var keys={KEY_UP:"up",KEY_DOWN:"down",KEY_LEFT:"less",KEY_RIGHT:"more"}
 			if keys.has(e.keycode):
 				if not game.precise: game.act("fine")
@@ -173,7 +211,7 @@ func content():
 				box(93,469,427,14,B)
 				box(93,469,427*minf(1,g.timer),14,Y)
 				return
-			label("F L Y I N G    C H A L L E N G E",54,317,505,19,M)
+			btn("siege","SIEGE    /    Tall towers",114,304,384,"087773",49)
 			btn("continue","PLAY    /    LEVEL %02d"%(g.unlocked+1),80,375,452,Y,80)
 			btn("map","Levels",80,479,217,B,66)
 			btn("play","Distance",315,479,217,B,66)
@@ -231,24 +269,37 @@ func content():
 		box(24,22,246,70,Y,34)
 		box(27,25,240,64,N,32)
 		label("GUARDS    %d / %d"%[v.score,v.score+v.targets.size()],24,39,246,24,Y)
-		box(407,26,466,60,N,30)
-		label("%02d    /    %s"%[v.level+1,C.MISSIONS[v.mission]],407,38,466,24)
-		var badge=C.HEROES[g.hero]+"   /   "+C.MODES[g.difficulty].to_upper()
-		if v.wall_height>0: badge+="   /   WALL"
-		box(462,93,356,39,"0b1836ec",19)
-		label(badge,462,99,356,18,Y if g.difficulty>=2 else M)
 		var goal_complete=v.objective_done() if v.mission!=0 else v.targets.is_empty()
-		box(440,140,400,50,"081935eb",25)
-		label("✓   Objective complete" if goal_complete else v.objective_text(),440,148,400,22,"74f2bc" if goal_complete else W)
-		if v.mode=="ready":
-			box(926,99,327,47,"081935e8",22)
-			crown(955,122,0.78,true)
-			label("Crown earned" if g.crowns[v.level] else C.BONUSES[v.level%5],975,108,263,19,Y)
+		if v.zoom>1.12 and v.mode!="drag":
+			box(407,15,466,48,N,24)
+			label("✓   Objective complete" if goal_complete else v.objective_text(),407,23,466,22,M)
+		else:
+			box(407,26,466,60,N,30)
+			label("%02d    /    %s"%[v.level+1,C.MISSIONS[v.mission]],407,38,466,24)
+			var badge=C.HEROES[g.hero]+"   /   "+C.MODES[g.difficulty].to_upper()
+			if v.wall_height>0: badge+="   /   WALL"
+			if v.siege:
+				box(24,418,222,42,N,19)
+				label("SIEGE   /   %d FLOORS"%v.tallest,24,426,222,18,Y)
+			else:
+				box(462,93,356,39,"0b1836ec",19)
+				label(badge,462,99,356,18,Y if g.difficulty>=2 else M)
+			var goal_y=94 if v.siege else 140
+			box(440,goal_y,400,50,"081935eb",25)
+			label("✓   Objective complete" if goal_complete else v.objective_text(),440,goal_y+8,400,22,"74f2bc" if goal_complete else W)
+			if v.mode=="ready":
+				box(926,99,327,47,"081935e8",22)
+				crown(955,122,0.78,true)
+				label("Crown earned" if g.crowns[v.level] else C.BONUSES[v.level%5],975,108,263,19,Y)
 		if v.wind!=0:
 			box(26,102,243,45,N,20)
 			label("WIND   %s   %.2f"%["→" if v.wind>0 else "←",absf(v.wind)],26,108,243,22,M)
 		btn("again","Retry",1004,26,138,N,60)
 		btn("hold","II",1160,26,84,N,60)
+		if v.mode in ["ready","fly"]:
+			btn("zoom_in","+",27,183,90,N,58)
+			btn("zoom_reset","%d%%"%roundi(v.zoom*100),27,256,90,B,58)
+			btn("zoom_out","−",27,329,90,N,58)
 		if v.mode=="ready" and g.precise:
 			btn("fine","Drag mode",25,626,192,N,65)
 			btn("down","−",236,626,71,B,65)
@@ -299,7 +350,9 @@ func content():
 				for j in 3: star(Vector2(484+j*50,232),21,j<v.rating)
 				label("+%d coins"%v.reward,615,207,240,30,Y)
 			elif not v.stopped: label("Use a steeper angle to clear the wall." if v.wall_height>0 else "Try hitting the lowest supports.",320,207,640,22)
-			if v.stopped: btn("hold","Resume",384,282,512,Y,74)
+			if v.stopped:
+				label("Break ice and brick. Tip stone and steel." if v.siege else "Pinch to zoom. Tap the percentage to reset.",320,209,640,22)
+				btn("hold","Resume",384,282,512,Y,74)
 			elif v.won: btn("next","Campaign map" if final else "Next level   ▶",384,282,512,Y,74)
 			btn("again","Try again",384,380,512,R,70)
 			btn("map","Level select",384,474,512,B,66)
@@ -420,13 +473,13 @@ func campaign(g):
 			if g.crowns[id]: crown(x+23,y+22,0.68,true)
 			if g.medals[id]>0:
 				var rank=g.medals[id]-1
-				draw_circle(Vector2(x+149,y+23),15,Color([M,"9dbaff","ffa951","ff6995"][rank]))
-				label(["I","II","III","IV"][rank],x+131,y+12,36,16,N)
+				draw_circle(Vector2(x+149,y+23),15,Color([M,"9dbaff","ffa951","ff6995","58ffac"][rank]))
+				label(["I","II","III","IV","V"][rank],x+131,y+12,36,16,N)
 			if current: label("PLAY",x,y+46,174,17,N)
 			else:
 				for j in 3: star(Vector2(x+61+j*26,y+57),11,j<g.stars[id])
 	box(148,559,984,116,N,28)
-	btn("mode",C.MODES[g.difficulty]+"   ↻",166,573,197,R if g.difficulty==3 else B,53)
+	btn("mode",C.MODES[g.difficulty]+"   ↻",166,573,197,R if g.difficulty>=3 else B,53)
 	label("%d base shots   /   Tap to change"%(C.budget(w,g.difficulty)),154,638,220,15,M)
 	btn("roster","Change hero",865,581,241,Y,66)
 	label(C.HEROES[g.hero]+"   /   "+C.MOVES[g.hero],372,571,480,23,W)

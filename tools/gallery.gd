@@ -25,12 +25,12 @@ func _initialize():
 	await snap("themes")
 	g.unlocked=52
 	for i in 52: g.stars[i]=3-i%3
-	for i in 52: g.medals[i]=i%4+1
+	for i in 52: g.medals[i]=i%5+1
 	for i in 52: g.crowns[i]=1 if i%3!=0 else 0
 	g.board_page=10
 	g.change("missions")
 	await snap("missions")
-	g.difficulty=3
+	g.difficulty=4
 	g.course=52
 	g.chapter=2
 	g.change("map")
@@ -45,4 +45,7 @@ func _initialize():
 		g.change("sling")
 		g.valley.tick(0.02)
 		await snap("view"+str(i))
+	g.valley.change_zoom(1.5)
+	for i in 60: g.valley.tick(1.0/60)
+	await snap("zoom")
 	quit()

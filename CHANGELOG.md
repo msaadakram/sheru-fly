@@ -53,3 +53,11 @@ selection and save handling for IDs above nine. Added family ability tests.
 Added mandatory mission objectives, a mission board, optional crown
 challenges, milestone rewards and automatic trail upgrades. Added four
 landscapes and fixed two-digit scenery selection.
+
+## 8.0 debug
+
+Added Siege to all 100 missions, medal V, towers up to six floors and
+brick, stone and steel. Stabilized tall buildings before launch. Added
+pinch zoom, two-finger vertical panning, mouse wheel, keyboard and HUD
+zoom controls, drag cancellation and projectile tracking. Added tests
+for camera controls, tower stability, material damage and saved medals.

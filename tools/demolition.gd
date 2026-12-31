@@ -9,9 +9,13 @@ func _initialize():
 	g.scenery_id=9
 	g.hero=2
 	g.course=96
+	g.difficulty=4
 	g.change("sling")
 	var v=g.valley
-	for frame in 24: await process_frame
+	for action in ["zoom_in","zoom_in","zoom_in","zoom_reset"]:
+		for frame in 13: await process_frame
+		g.act(action)
+	for frame in 20: await process_frame
 	var e=InputEventMouseButton.new()
 	e.position=Vector2(350,350)
 	e.pressed=true
@@ -19,10 +23,10 @@ func _initialize():
 	g.hud._input(e)
 	for i in 16:
 		var motion=InputEventMouseMotion.new()
-		motion.position=e.position+Vector2(-1.81,0.81747)*74*smoothstep(0,15,i)
+		motion.position=e.position+Vector2(-1.81,0.87)*74*smoothstep(0,15,i)
 		g.hud._input(motion)
 		await process_frame
-	e.position+=Vector2(-1.81,0.81747)*74
+	e.position+=Vector2(-1.81,0.87)*74
 	e.pressed=false
 	g.hud._input(e)
 	for i in 65:

@@ -34,6 +34,7 @@ func _initialize():
 				elif is_instance_valid(v.marked) and not v.roof_down: aim=v.marked.position
 				elif v.mission==3 and not v.pieces.is_empty(): aim=v.pieces.back()[0].position
 				else: aim=Vector3(12,4.5,0)
+				if v.siege and not v.targets.is_empty(): aim=Vector3(clampf(aim.x,10.5,17),4.3+0.52*(attempt%5),0)
 				var x=1.81
 				if attempt>24:
 					x=1.34+0.037*((attempt*7+v.shots*3)%10)
@@ -44,6 +45,9 @@ func _initialize():
 					var dt=(aim.x-3.74+x)/(x*6.9+v.wind*0.46)
 					y=(aim.y-3.74+4.9*dt*(dt+1.0/60.0)-drop)/(6.9*dt-1)
 					x=minf(1.81 if v.wall_height==0 else x,sqrt(maxf(0.1,3.98-y*y)))
+					if v.siege and (x<0.6 or not is_finite(x) or not is_finite(y)):
+						x=1.5
+						y=1.1
 				var e=InputEventMouseButton.new()
 				e.position=Vector2(320,400)
 				e.button_index=MOUSE_BUTTON_LEFT

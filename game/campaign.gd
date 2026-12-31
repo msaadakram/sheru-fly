@@ -7,7 +7,7 @@ const COLORS=["ffbf3b","ff8667","45e5d8","ff995c","83deff","ffba37","ff92cd","58
 const MOVES=["Shockwave","Sky lift","Dash","Dive","Gravity pulse","Royal rush","Moon glide","Heavy hit","Sky turn","Ricochet","Cyclone","Thunder clap"]
 const HINTS=["Push nearby blocks outward","Leap higher during flight","Burst forward mid-flight","Strike down from above","Pull nearby blocks inward","Charge forward and upward","Float gently past the wall","Double mass and drive downward","Brake and rise for a short landing","Bounce higher on the next impact","Spin nearby beams off balance","Lift nearby beams and guards"]
 const SCENES=["World default","Blossom Lake","Lava Peaks","Aurora Bay","Sky Citadel","Lantern Rain","Maple Keep","Orbit Isles","Snowbound","Sunrise Plains","Glow Grove","Sailor Bay","Festival Palace"]
-const MODES=["Casual","Classic","Expert","Legend"]
+const MODES=["Casual","Classic","Expert","Legend","Siege"]
 const SHOTS=[5,4,4,3,3]
 const LAND=[
 	["a5dc32","578e24","bd5e36","ff5370"],
@@ -53,6 +53,7 @@ static func texture(region):
 	return image
 
 static func budget(world:int,mode:int)->int:
+	if mode==4: return 3 if world<2 else 2
 	return maxi(2,SHOTS[world]+1-mode)
 
 const MISSIONS=["Guard patrol","Sky run","Beacon raid","Demolition","Fortress finale"]

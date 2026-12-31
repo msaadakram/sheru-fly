@@ -21,7 +21,7 @@ model. For difficult levels the script retries with different aim offsets
 than 0.68 world units and all mission objectives to be met before the shot budget expires. The tests use the
 normal win logic. Playthroughs are independent of the unlock sequence.
 
-See towers.log (Classic), mode0.log (Casual), mode2.log (Expert) and mode3.log (Legend) in
+See towers.log (Classic), mode0.log (Casual), mode2.log (Expert) mode3.log (Legend) and mode4.log (Siege) in
 the package. Each line records shots remaining, the successful attempt and
 its pull vectors. These are solvability checks, not human playtesting.
 Navigation tests separately cover pausing a moving projectile, resuming,
@@ -47,12 +47,12 @@ installed Build Tools 35.0.1. See signature.txt for APK verification.
 tools/progress.gd moves a guard sideways and then down to test the scoring
 threshold. It invokes the win handler for subsequent stages to test the
 entire sequence of unlocks, reload, preservation of a better rating and reset.
-These transition checks are separate from the 400 physics-based clears.
+These transition checks are separate from the 500 physics-based clears.
 tools/record.sh creates the Level 1 and 100 videos under an isolated temporary profile.
 For the final level capture it sets prior levels to two stars so the last
 stage can be accessed directly. The actual shots are scripted drag inputs.
 
-## Version 7.0 verification
+## Version 8.0 verification
 
 | Mode | Cleared | Levels requiring a retry | Most attempts |
 |---|---:|---:|---:|
@@ -60,8 +60,16 @@ stage can be accessed directly. The actual shots are scripted drag inputs.
 | Classic | 100 | 1 | 2 |
 | Expert | 100 | 6 | 4 |
 | Legend | 100 | 27 | 18 |
+| Siege | 100 | 11 | 14 |
 
-There were no initial guard stability warnings. The generated layouts use
+Siege was run in three batches covering levels 1–50, 51–80 and 81–100.
+The solver targets intermediate floors. Siege structures stay fixed until
+the first launch. The separate siege.gd test observes level 94 over 300
+physics ticks including a pause. It checks synthetic pinch cancellation,
+wheel zoom, reset, zoom bounds, camera size and material
+damage thresholds. These simulated inputs do not measure phone gestures.
+
+There were no initial guard stability warnings. The four earlier modes use
 20 plan templates with chapter-specific changes for the 100 tower
 layouts. Test wins demonstrate a solution under the tested physics settings.
 A phone's timing and human accuracy may differ.
@@ -72,21 +80,21 @@ shots, and verifies that pause and out-of-range taps preserve abilities.
 It checks single use for all twelve moves and reloads the new preferences.
 The campaign clears use drag inputs without special moves.
 
-The 7.0 Android debug build uses the same signing certificate as the 6.0
+The 8.0 Android debug build uses the same signing certificate as the 7.0
 APK. Its application ID is unchanged. The manifest targets SDK 36 with a
 minimum of 24. Verification passed for v2 and v3 signatures, ZIP integrity
 and alignment. The only requested permission is vibration.
 
-The 7.0 tower runs rotate through all twelve heroes and record broken beam
+The 8.0 tower runs rotate through all twelve heroes and record broken beam
 counts. tools/materials.gd tests the thirteen scenery options through save and
 reload. The same test injects velocity changes into an ice post and a
 timber plank. It checks free fall, different damage thresholds, progressive
 damage, the number of wood pieces, their total mass and linear momentum.
 It is a controlled logic test. The campaign runs separately exercise real
-Godot collisions. Particle shards from ice are visual effects. Only the
+Godot collisions. Particle shards from ice, brick and stone are visual effects. Only the
 timber halves are new physical bodies.
 
-tools/demolition.gd records the Level 97 opening shot at 24 fps with Sunrise
+tools/demolition.gd records the Level 97 Siege zoom and opening shot at 24 fps with Sunrise
 Plains selected. This short clip shows the impact and is separate from the
 full campaign tests. Run it with a temporary XDG_DATA_HOME and the Godot
 --write-movie option.

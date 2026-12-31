@@ -1,12 +1,30 @@
 # Sheru Bhai – Flying Challenge
 
-## Version 7.0 · Mission Edition
+## Version 8.0 · Siege
+
+Select **Siege / Tall towers** on the home screen, then choose an unlocked mission. Siege shares progress with the other four modes. Two or three buildings rise up to six floors. The wind reverses after each shot and a barrier protects the foundations. Try a high arc into the second floor to make the upper floors topple onto the next building.
+
+Pinch or tap + and − to zoom from 80% to 190%. Tap the percentage to reset. Move two fingers vertically while zoomed in to inspect the upper floors or foundations. On desktop, use the wheel or + and −, then 0 to reset. Starting a drag widens the view for aiming. Releasing follows the shot at your selected zoom.
+
+| Material | Impact behavior |
+|---|---|
+| Blue ice | Shatters with a light hit |
+| Red brick | Crumbles under a moderate hit |
+| Timber | Splits into two physical pieces. Banded posts take more force |
+| Gray stone | Heavy posts resist all but hard or repeated hits |
+| Teal steel | Girders stay intact and can slide or topple |
+
+The [gameplay reference](https://en.wikipedia.org/wiki/Angry_Birds_(video_game)#Gameplay) informed the use of weak supports. Sheru uses its own characters, tower layouts and missions.
+
+## Previous downloads · Version 7.0
 
 [Download Android APK](https://github.com/msaadakram/sheru-fly/raw/refs/heads/downloads-v7.0/Sheru.apk) · [Complete package ZIP](https://github.com/msaadakram/sheru-fly/archive/refs/heads/downloads-v7.0.zip) · [Screenshots and test results](https://github.com/msaadakram/sheru-fly/tree/downloads-v7.0)
 
 100 missions, 12 heroes, four difficulties and 100 collectible crowns. Signed Android debug build for ARM devices running Android 7.0 or later. All 400 level and difficulty combinations passed automated gameplay checks. Physical Android testing is pending.
 
 [Mission walkthrough](https://raw.githubusercontent.com/msaadakram/sheru-fly/v7.0/videos/v7.0/mission.mp4) · [Family roster](https://raw.githubusercontent.com/msaadakram/sheru-fly/v7.0/videos/v7.0/family.mp4) · [Level 1](https://raw.githubusercontent.com/msaadakram/sheru-fly/v7.0/videos/v7.0/gameplay.mp4) · [Tower destruction](https://raw.githubusercontent.com/msaadakram/sheru-fly/v7.0/videos/v7.0/impact.mp4) · [Legend finale](https://raw.githubusercontent.com/msaadakram/sheru-fly/v7.0/videos/v7.0/finale.mp4)
+
+## Running the current game
 
 Open game/project.godot in Godot 4.7.2 Standard. Run the main scene or use
 `godot --path game` from the repository root. No account or download is needed
@@ -58,13 +76,14 @@ Tap the mode under the Levels grid to change difficulty.
 | II | Classic | 5 / 4 / 4 / 3 / 3 | Walls at each world finale |
 | III | Expert | 4 / 3 / 3 / 2 / 2 | Wall every fifth level, braced timber, reversing wind |
 | IV | Legend | 3 / 2 / 2 / 2 / 2 | Taller walls every level, braced timber, stronger reversing wind, seven guide dots |
+| V | Siege | 3 / 3 / 2 / 2 / 2 | Multi-storey towers, mixed materials, high walls, reversing wind |
 
 Clear the orange-topped wall with a high arc. Reduce power slightly to land
-on a closer tower. In Expert and Legend, check the wind arrow before each
+on a closer tower. In Expert, Legend and Siege, check the wind arrow before each
 launch. It flips after a shot. Steel-banded posts resist damage, so try
 hitting ice or a crossbeam instead. The map shows the highest medal earned
 on each level. Beating your previous medal adds a bonus of 25 coins in
-Classic, 50 in Expert or 75 in Legend. Old saves retain progress and can
+Classic, 50 in Expert, 75 in Legend or 100 in Siege. Old saves retain progress and can
 earn medals by replaying levels.
 
 All twelve heroes share the same basic launch physics.
