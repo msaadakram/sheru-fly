@@ -73,3 +73,9 @@ drop, so breaking an empty tower alone does not clear a stage.
 
 The weather effects follow the scenery selection. Reducing graphics quality
 in Settings also reduces the number of weather particles.
+
+## Gameplay videos
+
+- [Level 1 · Lantern Rain](https://raw.githubusercontent.com/msaadakram/sheru-fly/main/videos/gameplay.mp4)
+- [Level 97 · Tower destruction](https://raw.githubusercontent.com/msaadakram/sheru-fly/main/videos/impact.mp4)
+- [Level 100 · Campaign victory](https://raw.githubusercontent.com/msaadakram/sheru-fly/main/videos/finale.mp4)
