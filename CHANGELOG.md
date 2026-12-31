@@ -32,3 +32,11 @@ while guards are falling. The camera now follows the hero through the end
 of a shot. Added jointed limbs, eye and costume details, flight banking,
 cloth motion, rim lighting and guard reactions in the tower campaign.
 Added four scenery and weather combinations and expanded the scenery grid.
+
+## 5.0 debug
+
+Added Legend difficulty, solid ramparts, braced timber, wind changes,
+map medals and one-time difficulty bonuses. Reworked hero meshes with
+procedural swept forms, new headgear, shoulder guards and boxing kit details.
+Migrated legacy saves with missing medal fields. Extended the campaign tests
+to four modes and added checks for difficulty selection and medal persistence.

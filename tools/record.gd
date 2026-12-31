@@ -18,6 +18,7 @@ func _initialize():
 	g=current_scene
 	finale="--finale" in OS.get_cmdline_user_args()
 	g.scenery_id=7 if finale else 5
+	g.difficulty=3 if finale else 1
 	if finale:
 		g.path="user://demo.cfg"
 		g.stars.fill(2)
@@ -38,7 +39,7 @@ func _initialize():
 		var start=Vector2(303,409)
 		var target=start+[Vector2(-134,44),Vector2(-132,40),Vector2(-132,47)][n]
 		if finale:
-			target=start+[Vector2(-117.2,89.78),Vector2(-130,70),Vector2(-129,54)][n]
+			target=start+[Vector2(-123.728,80.535),Vector2(-133.94,53.372),Vector2(-129,54)][n]
 		point(start,true)
 		for j in 14:
 			var move=InputEventMouseMotion.new()

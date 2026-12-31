@@ -17,11 +17,11 @@ for 60 ticks before the first launch. The suite checks guards for drift
 from their spawn position. It sends synthetic button presses and releases
 through the game's input handler. Aiming uses guard locations and the wind
 model. For difficult levels the script retries with different aim offsets
-(up to nine fresh attempts). A win requires every defender to drop by more
+(up to 44 attempts, including high arcs and middle-tower shots). A win requires every defender to drop by more
 than 0.68 world units before the shot budget expires. The tests use the
 normal win logic. Playthroughs are independent of the unlock sequence.
 
-See towers.log (Classic), mode0.log (Casual) and mode2.log (Expert) in
+See towers.log (Classic), mode0.log (Casual), mode2.log (Expert) and mode3.log (Legend) in
 the package. Each line records shots remaining, the successful attempt and
 its pull vectors. These are solvability checks, not human playtesting.
 Navigation tests separately cover pausing a moving projectile, resuming,
@@ -47,18 +47,19 @@ installed Build Tools 35.0.1. See signature.txt for APK verification.
 tools/progress.gd moves a guard sideways and then down to test the scoring
 threshold. It invokes the win handler for subsequent stages to test the
 entire sequence of unlocks, reload, preservation of a better rating and reset.
-These transition checks are separate from the 300 physics-based clears.
+These transition checks are separate from the 400 physics-based clears.
 tools/record.sh creates the Level 1 and 100 videos under an isolated temporary profile.
 For the final level capture it sets prior levels to two stars so the last
 stage can be accessed directly. The actual shots are scripted drag inputs.
 
-## Version 4.0 verification
+## Version 5.0 verification
 
 | Mode | Cleared | Levels requiring a retry | Most attempts |
 |---|---:|---:|---:|
 | Casual | 100 | 0 | 1 |
-| Classic | 100 | 0 | 1 |
-| Expert | 100 | 1 | 7 |
+| Classic | 100 | 2 | 2 |
+| Expert | 100 | 8 | 11 |
+| Legend | 100 | 29 | 25 |
 
 There were no initial guard stability warnings. The generated layouts use
 20 plan templates with chapter-specific changes for the 100 tower
@@ -71,12 +72,12 @@ shots, and verifies that pause and out-of-range taps preserve abilities.
 It checks single use for all five moves and reloads the new preferences.
 The campaign clears use drag inputs without special moves.
 
-The 4.0 Android debug build uses the same signing certificate as the 3.0
+The 5.0 Android debug build uses the same signing certificate as the 4.0
 APK. Its application ID is unchanged. The manifest targets SDK 36 with a
 minimum of 24. Verification passed for v2 and v3 signatures, ZIP integrity
 and alignment. The only requested permission is vibration.
 
-The 4.0 tower runs rotate through all five heroes and record broken beam
+The 5.0 tower runs rotate through all five heroes and record broken beam
 counts. tools/materials.gd tests the nine scenery options through save and
 reload. The same test injects velocity changes into an ice post and a
 timber plank. It checks free fall, different damage thresholds, progressive
@@ -89,3 +90,8 @@ tools/demolition.gd records the Level 97 opening shot at 24 fps with Maple
 Keep selected. This short clip shows the impact and is separate from the
 full campaign tests. Run it with a temporary XDG_DATA_HOME and the Godot
 --write-movie option.
+
+The finale video shows level 100 on Legend. The recorded inputs are
+scripted. Level 75 took 25 attempts in the full Legend test. Results can
+vary with the physics step and contact order. Replay difficulty and
+comfort with the smaller aiming guide still need human testing.

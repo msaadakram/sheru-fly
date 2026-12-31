@@ -23,6 +23,8 @@ func _initialize():
 	await snap("themes")
 	g.unlocked=52
 	for i in 52: g.stars[i]=3-i%3
+	for i in 52: g.medals[i]=i%4+1
+	g.difficulty=3
 	g.course=52
 	g.chapter=2
 	g.change("map")

@@ -17,7 +17,10 @@ func _initialize():
 		g.hero=level%5
 		var success=false
 		var attempt=0
-		for drop in [0.25,0.85,1.55,-0.1,1.1,0.5,1.85,0.05,1.35]:
+		var offsets=[0.25,0.85,1.55,-0.1,1.1,0.5,1.85,0.05,1.35,0.21,-0.38,0.67,1.02,0.44,0.08,1.27,0.31,0.59,0.10,0.96,1.42,0.42,0.72,0.02]
+		# Try extra high arcs when the wall blocks the initial trajectories.
+		for i in 20: offsets.append(-0.47+0.15*(i%8))
+		for drop in offsets:
 			attempt+=1
 			g.change("sling")
 			var v=g.valley
@@ -26,13 +29,17 @@ func _initialize():
 				if a[0].position.distance_to(a[1])>0.13: print("UNSTABLE ",level+1," ",a[0].position)
 			var angles=[]
 			while v.mode=="ready" and v.shots>0:
-				var aim=v.targets[0][0].position
+				var aim=v.targets[1 if attempt>=10 and attempt%2==0 and v.targets.size()>1 else 0][0].position
 				var x=1.81
+				if attempt>24:
+					x=1.34+0.037*((attempt*7+v.shots*3)%10)
+				elif attempt>=4 and v.wall_height>0:
+					x=[1.54,1.62,1.46,1.69,1.38,1.57,1.63,1.44,1.67,1.52,1.48,1.59,1.65,1.76,1.36,1.51,1.71,1.58,1.41,1.56,1.73][attempt-4]
 				var y=0.56
 				for k in 6:
 					var dt=(aim.x-3.74+x)/(x*6.9+v.wind*0.46)
 					y=(aim.y-3.74+4.9*dt*(dt+1.0/60.0)-drop)/(6.9*dt-1)
-					x=minf(1.81,sqrt(maxf(0.1,3.98-y*y)))
+					x=minf(1.81 if v.wall_height==0 else x,sqrt(maxf(0.1,3.98-y*y)))
 				var e=InputEventMouseButton.new()
 				e.position=Vector2(320,400)
 				e.button_index=MOUSE_BUTTON_LEFT

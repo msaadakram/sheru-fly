@@ -5,7 +5,7 @@ const HEROES=["Sheru","Zara","Ayaan","Ember","Bolt"]
 const MOVES=["Shockwave","Sky lift","Dash","Dive","Gravity pulse"]
 const HINTS=["Push nearby blocks outward","Leap higher during flight","Burst forward mid-flight","Strike down from above","Pull nearby blocks inward"]
 const SCENES=["World default","Blossom Lake","Lava Peaks","Aurora Bay","Sky Citadel","Lantern Rain","Maple Keep","Orbit Isles","Snowbound"]
-const MODES=["Casual","Classic","Expert"]
+const MODES=["Casual","Classic","Expert","Legend"]
 const SHOTS=[5,4,4,3,3]
 const LAND=[
 	["a5dc32","578e24","bd5e36","ff5370"],
@@ -44,3 +44,6 @@ static func texture(region):
 	image.region=Rect2(Vector2((region-1)%2,(region-1)/2)*size+Vector2(4,4),size-Vector2(8,8))
 	image.filter_clip=true
 	return image
+
+static func budget(world:int,mode:int)->int:
+	return maxi(2,SHOTS[world]+1-mode)

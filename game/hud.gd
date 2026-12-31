@@ -206,6 +206,13 @@ func content():
 		label("DOWN    %d / %d"%[v.score,v.score+v.targets.size()],24,39,246,24,Y)
 		box(407,26,466,60,N,30)
 		label("%02d    /    %s"%[v.level+1,C.WORLDS[v.chapter]],407,38,466,24)
+		var badge=C.MODES[g.difficulty].to_upper()
+		if v.wall_height>0: badge+="   /   CLEAR THE WALL"
+		box(462,93,356,39,"0b1836ec",19)
+		label(badge,462,99,356,18,Y if g.difficulty>=2 else M)
+		if v.wind!=0:
+			box(26,102,243,45,N,20)
+			label("WIND   %s   %.2f"%["→" if v.wind>0 else "←",absf(v.wind)],26,108,243,22,M)
 		btn("again","Retry",1004,26,138,N,60)
 		btn("hold","II",1160,26,84,N,60)
 		if v.mode=="ready" and g.precise:
@@ -253,7 +260,7 @@ func content():
 			if v.won:
 				for j in 3: star(Vector2(484+j*50,232),21,j<v.rating)
 				label("+%d coins"%v.reward,615,207,240,30,Y)
-			elif not v.stopped: label("Try hitting the lowest supports.",320,207,640,22)
+			elif not v.stopped: label("Use a steeper angle to clear the wall." if v.wall_height>0 else "Try hitting the lowest supports.",320,207,640,22)
 			if v.stopped: btn("hold","Resume",384,282,512,Y,74)
 			elif v.won: btn("next","Campaign map" if final else "Next level   ▶",384,282,512,Y,74)
 			btn("again","Try again",384,380,512,R,70)
@@ -372,12 +379,16 @@ func campaign(g):
 		else:
 			buttons["level"+str(id)]=Rect2(x,y,174,79)
 			label("%02d"%(id+1),x,y+5,174,31,N if current else W)
+			if g.medals[id]>0:
+				var rank=g.medals[id]-1
+				draw_circle(Vector2(x+149,y+23),15,Color([M,"9dbaff","ffa951","ff6995"][rank]))
+				label(["I","II","III","IV"][rank],x+131,y+12,36,16,N)
 			if current: label("PLAY",x,y+46,174,17,N)
 			else:
 				for j in 3: star(Vector2(x+61+j*26,y+57),11,j<g.stars[id])
 	box(148,559,984,116,N,28)
-	btn("mode",C.MODES[g.difficulty]+"   ↻",166,573,197,B,53)
-	label("%d shots   /   Tap to change"%(C.SHOTS[w]+1-g.difficulty),154,638,220,15,M)
+	btn("mode",C.MODES[g.difficulty]+"   ↻",166,573,197,R if g.difficulty==3 else B,53)
+	label("%d shots   /   Tap to change"%(C.budget(w,g.difficulty)),154,638,220,15,M)
 	for i in 5:
 		btn("hero"+str(i),("✓ " if g.hero==i else "")+C.HEROES[i],384+i*146,582,132,Y if g.hero==i else B,66)
 

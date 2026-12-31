@@ -32,6 +32,7 @@ var course=0
 var hero=0
 var chapter=0
 var stars=PackedInt32Array()
+var medals=PackedByteArray()
 var unlocked=0
 var difficulty=1
 var scenery_id=0
@@ -47,6 +48,8 @@ func reset_campaign():
 	difficulty=1
 	stars.resize(100)
 	stars.fill(0)
+	medals.resize(100)
+	medals.fill(0)
 	unlocked=0
 	hero=0
 	course=0
@@ -128,6 +131,7 @@ func save():
 	var cfg=ConfigFile.new()
 	cfg.set_value("save","game",data)
 	cfg.set_value("towers","stars",stars)
+	cfg.set_value("towers","medals",medals)
 	cfg.set_value("towers","hero",hero)
 	cfg.set_value("towers","scenery",scenery_id)
 	cfg.set_value("towers","precise",precise)
@@ -138,7 +142,7 @@ func read_save():
 	var cfg=ConfigFile.new()
 	data=DEFAULT.duplicate(true)
 	if cfg.load(path)!=OK: return
-	var d=cfg.get_value("save","game",null)
+	var d=cfg.get_value("save","game",{})
 	if not d is Dictionary: return
 	for key in DEFAULT:
 		if typeof(d.get(key))!=typeof(DEFAULT[key]): return
@@ -151,14 +155,18 @@ func read_save():
 		if d.up[i]<0 or d.up[i]>CAPS[i]: return
 	data=d
 	reset_campaign()
-	var saved=cfg.get_value("towers","stars",null)
+	var saved=cfg.get_value("towers","stars",PackedInt32Array())
 	if saved is PackedInt32Array and saved.size()==100:
 		for i in 100:
 			if saved[i]<1 or saved[i]>3: break
 			stars[i]=saved[i]
 			unlocked=mini(99,i+1)
+	var badges=cfg.get_value("towers","medals",PackedByteArray())
+	if badges is PackedByteArray and badges.size()==100:
+		for i in 100:
+			if stars[i]>0: medals[i]=clampi(badges[i],0,4)
 	var challenge=cfg.get_value("towers","difficulty",1)
-	if challenge is int: difficulty=clampi(challenge,0,2)
+	if challenge is int: difficulty=clampi(challenge,0,3)
 	var selected=cfg.get_value("towers","hero",0)
 	if selected is int: hero=clampi(selected,0,4)
 	var theme_id=cfg.get_value("towers","scenery",0)
@@ -229,7 +237,8 @@ func act(key):
 			chapter=course/20
 			change("map")
 		"mode":
-			difficulty=(difficulty+1)%3
+			difficulty=(difficulty+1)%4
+			notify_player(["I   Casual   •   Long guide","II   Classic   •   World finale walls","III   Expert   •   Wind shifts every shot","IV   Legend   •   High walls and shifting wind"][difficulty])
 			save()
 		"west": chapter=maxi(0,chapter-1)
 		"east": chapter=mini(4,chapter+1)

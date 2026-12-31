@@ -20,9 +20,24 @@ The dots preview the path until contact. Later worlds add crosswinds.
 | Jade Falls | 61–80 | 3 |
 | Neon Heights | 81–100 | 3 |
 
-Tap the mode button below the level grid to cycle between Classic, Expert
-(one less shot and a shorter guide) and Casual (one extra shot and a longer
-guide). All five heroes share the same basic launch physics.
+Tap the mode under the Levels grid to change difficulty.
+
+| Medal | Mode | Shots by world | Challenge |
+|---|---|---|---|
+| I | Casual | 6 / 5 / 5 / 4 / 4 | Long guide |
+| II | Classic | 5 / 4 / 4 / 3 / 3 | Walls at each world finale |
+| III | Expert | 4 / 3 / 3 / 2 / 2 | Wall every fifth level, braced timber, reversing wind |
+| IV | Legend | 3 / 2 / 2 / 2 / 2 | Taller walls every level, braced timber, stronger reversing wind, seven guide dots |
+
+Clear the orange-topped wall with a high arc. Reduce power slightly to land
+on a closer tower. In Expert and Legend, check the wind arrow before each
+launch. It flips after a shot. Steel-banded posts resist damage, so try
+hitting ice or a crossbeam instead. The map shows the highest medal earned
+on each level. Beating your previous medal adds a bonus of 25 coins in
+Classic, 50 in Expert or 75 in Legend. Old saves retain progress and can
+earn medals by replaying levels.
+
+All five heroes share the same basic launch physics.
 A one-shot win earns three stars, two shots earn two stars, and other wins
 earn one. Your best rating per stage is shared across modes. Your progress,
 hero, difficulty and coins save locally. Leaving mid-level restarts that level.
@@ -74,7 +89,7 @@ drop, so breaking an empty tower alone does not clear a stage.
 The weather effects follow the scenery selection. Reducing graphics quality
 in Settings also reduces the number of weather particles.
 
-## Gameplay videos
+## Version 4.0 gameplay archive
 
 - [Level 1 · Lantern Rain](https://raw.githubusercontent.com/msaadakram/sheru-fly/main/videos/gameplay.mp4)
 - [Level 97 · Tower destruction](https://raw.githubusercontent.com/msaadakram/sheru-fly/main/videos/impact.mp4)

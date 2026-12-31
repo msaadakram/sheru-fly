@@ -47,9 +47,10 @@ func setup(g,idx,menu=false):
 	level=idx
 	chapter=level/20
 	region=chapter if game.scenery_id==0 else 4+game.scenery_id
-	max_shots=Campaign.SHOTS[chapter]+1-g.difficulty
+	max_shots=Campaign.budget(chapter,g.difficulty)
 	shots=max_shots
 	if chapter>=2 and level%20>=5: wind=(-1 if level%2 else 1)*(chapter-1)*0.55
+	if g.difficulty>=2: update_wind()
 	home=menu
 	camera=Camera3D.new()
 	add_child(camera)
@@ -76,6 +77,7 @@ func setup(g,idx,menu=false):
 	lion=fighter(true,c[0],c[1]) if g.hero==0 else human(true,g.hero,c[0])
 	outfit(lion,c)
 	rig()
+	model_details()
 	lion.rotation_order=EULER_ORDER_ZYX
 	sap=fighter(false,INK,GREEN)
 	sap.rotation.y=0.51
@@ -107,7 +109,7 @@ func setup(g,idx,menu=false):
 		shape(pouch,GOLD,side*0.36,0.08,0.44,0.12,0.12,0.05)
 	for i in 9:
 		streak.append(shape(self,c[2] if i%2 else WHITE,0,0,0,0.05,0.05,0.05))
-	for i in [27,19,11][game.difficulty]:
+	for i in [27,19,11,7][game.difficulty]:
 		trail.append(shape(self,WHITE,0,0,0,0.1,0.1,0.1))
 	world=joint(self)
 	island(1.7,7.8,1.35)
@@ -120,6 +122,7 @@ func setup(g,idx,menu=false):
 		var glint=shape(self,"fff4bf",0,0,-0.5,0.09,0.09,0.09,1)
 		sun_glints.append(glint)
 	build()
+	if game.difficulty==3 or (game.difficulty==2 and level%5==4) or (game.difficulty==1 and level%20==19): rampart()
 	pose_all(0.01)
 
 func wood(n,x,y,z,w,h,a):
@@ -185,7 +188,8 @@ func rigid(x,y,m):
 	return b
 
 func beam(x,y,w,h,ice):
-	var b=rigid(x,y,0.72 if ice else 1.12)
+	var braced=game.difficulty>=2 and h>w and not ice
+	var b=rigid(x,y,1.62 if braced else (0.72 if ice else 1.12))
 	collider(b,Vector3(w,h,0.78))
 	supports.append({"body":b,"ice":ice,"size":Vector3(w,h,0.78),"velocity":Vector3.ZERO,"damage":0.0})
 	shape(b,"1edfeb" if ice else HONEY,0,0,0,w,h,0.78,1)
@@ -195,6 +199,10 @@ func beam(x,y,w,h,ice):
 		shape(b,WHITE,-w*0.12,h*0.14,0.47,w*0.09,h*0.37,0.04,1,-0.4)
 	else:
 		for s in [-1,1]: shape(b,"884525",s*w*0.41,0,0.45,0.09,0.09,0.05)
+		if braced:
+			for side in [-1,1]:
+				shape(b,"344561",0,h*0.32*side,0.48,w*1.04,0.15,0.055,1)
+				shape(b,"c7ecff",0,h*0.32*side,0.52,0.074,0.074,0.05)
 
 func human(hero,variant,glove=RED):
 	var n=joint(self)
@@ -345,6 +353,10 @@ func finish(success):
 		reward=30+shots*10+chapter*5+game.difficulty*10
 		game.data.cash+=reward
 		game.stars[level]=maxi(rating,game.stars[level])
+		if game.difficulty+1>game.medals[level]:
+			reward+=game.difficulty*25
+			game.data.cash+=game.difficulty*25
+			game.medals[level]=game.difficulty+1
 		game.unlocked=maxi(game.unlocked,mini(99,level+1))
 		game.save()
 
@@ -402,6 +414,7 @@ func tick(dt):
 		else:
 			ball.queue_free()
 			ball=null
+			if game.difficulty>=2: update_wind()
 			pull=Vector2.ZERO
 			if game.precise: set_precision()
 			mode="ready"
@@ -651,7 +664,7 @@ func stress(dt):
 		piece.velocity=b.linear_velocity
 		if dv.length()<1.65: continue
 		var before=piece.damage
-		piece.damage+=dv.length_squared()/(12.25 if piece.ice else 36.0)
+		piece.damage+=dv.length_squared()/(12.25 if piece.ice else (64.0 if b.mass>1.5 else 36.0))
 		if piece.damage>=1:
 			supports.remove_at(i)
 			fracture(piece)
@@ -745,7 +758,7 @@ func rig():
 	var rim=DirectionalLight3D.new()
 	rim.rotation_degrees=Vector3(-22,144,0)
 	rim.light_color=Color("a1caff" if region in [2,4,7,9,11,12] else "ffd3a0")
-	rim.light_energy=0.68
+	rim.light_energy=0.52
 	add_child(rim)
 
 func articulate(dt,flying,tension):
@@ -779,3 +792,97 @@ func articulate(dt,flying,tension):
 		var link=scarf[i]
 		link.rotation.x=(-1.06+minf(motion.length()*0.071,1.08) if i==0 else 0.0)+0.16*sin(t*6-i*0.68)
 		link.rotation.y=0.12*cos(t*4-i*0.5)
+
+var wall_height=0.0
+
+func update_wind():
+	var factor=1.0 if game.difficulty==3 else 0.63
+	wind=(1 if (level+max_shots-shots)%2==0 else -1)*factor*(0.85+chapter*0.35+(level%4)*0.14)
+
+func rampart():
+	wall_height=2.66+0.12*chapter+0.13*(level%4)+(0.51 if game.difficulty==3 else 0.0)
+	var wall=StaticBody3D.new()
+	world.add_child(wall)
+	wall.position=Vector3(7.68,wall_height/2,0)
+	collider(wall,Vector3(0.52,wall_height,1))
+	shape(wall,"182945",0,0,0,0.52,wall_height,1,1)
+	for side in [-1,1]:
+		shape(wall,"507498",side*0.212,0,0.51,0.072,wall_height,0.03,1)
+	for j in 3:
+		for side in [-1,1]:
+			shape(wall,GOLD,side*0.086,wall_height/2-0.42-j*0.25,0.54,0.23,0.078,0.03,1,-side*0.55)
+	shape(wall,"f46634",0,wall_height/2-0.09,0,0.62,0.18,1.09,1)
+
+# Smooth tapered sections with independently offset rings for curved silhouettes.
+func sculpt(parent,color,at,angle,sections):
+	var surface=SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var steps=14
+	for i in sections.size()-1:
+		for j in steps:
+			for pair in [Vector2i(0,0),Vector2i(1,0),Vector2i(0,1),Vector2i(0,1),Vector2i(1,0),Vector2i(1,1)]:
+				var section=sections[i+pair.x]
+				var a=-TAU*((j+pair.y)%steps)/steps
+				surface.add_vertex(Vector3(section[3]+section[1]*cos(a),section[0],section[2]*sin(a)))
+	surface.index()
+	surface.generate_normals()
+	var part=shape(parent,color,at.x,at.y,at.z,1,1,1,0,angle)
+	part.mesh=surface.commit()
+	return part
+
+func model_details():
+	var body=lion.get_node("Body")
+	var head=body.get_node("Head")
+	var kit=game.palette[game.data.skin]
+	var accent=kit[2]
+	var navy="142340"
+	var lock=[[0,0.10,0.09,0],[0.16,0.16,0.15,0.015],[0.32,0.112,0.103,0.057],[0.48,0.007,0.008,0.16]]
+	if game.hero==0:
+		# Build the mane in two layers with swept locks and a contrasting brow.
+		for part in head.get_children():
+			if part is MeshInstance3D and part.mesh==meshes[3] and part.position.z==0: part.free()
+		for i in 22:
+			var a=i*TAU/22
+			var tuft=sculpt(head,["abbcd9","dae4f6","fff7e4"][i%3],Vector3(0.416*sin(a),0.38*cos(a),-0.04),-a,lock)
+			tuft.scale.y=0.84+0.12*sin(i*7)
+		for i in 3:
+			var tuft=sculpt(head,"e0ca9b",Vector3(0.131*(i-1),0.35,0.305),0.28*(1-i),lock)
+			tuft.scale=Vector3.ONE*(0.65 if i!=1 else 0.85)
+		shape(head,"6d3d40",0,-0.224,0.616,0.18,0.056,0.046)
+		shape(head,WHITE,0,-0.306,0.521,0.36,0.175,0.158)
+	if game.hero==1:
+		for i in 5:
+			shape(head,"332037",-0.53-i*0.068,0.48-0.179*i,-0.273,0.37-i*0.037,0.358,0.344,0,-0.4)
+		shape(head,accent,-0.824,-0.208,-0.27,0.236,0.09,0.248,2)
+	if game.hero==2:
+		for i in 5:
+			var spike=sculpt(head,"263353",Vector3((i-2)*0.147,0.60,0.105),0.18*(2-i),lock)
+			spike.scale=Vector3.ONE*(0.88-absf(i-2)*0.115)
+	if game.hero==4:
+		shape(head,navy,0,0.607,0.224,0.325,0.143,0.279)
+		for i in 3:
+			shape(head,"62ffff",(i-1)*0.068,0.61,0.36,0.043,0.069,0.032,1)
+	for side in [-1,1]:
+		if game.hero==0 or game.hero==3:
+			for i in 3:
+				var tuft=sculpt(head,"fff4df" if i<2 else ("ed671c" if game.hero==3 else "ced5ed"),Vector3(0.388*side,-0.098-i*0.094,0.234),-side*(1.36+i*0.39),lock)
+				tuft.scale=Vector3(side*0.69,0.64-i*0.082,0.64)
+		if game.hero in [1,2,4]:
+			var x=side*(0.697 if game.hero==4 else 0.622)
+			for layer in 3:
+				shape(head,[navy,accent,kit[1]][layer],x+side*layer*0.042,0.045,0,0.428-layer*0.103,0.091,0.428-layer*0.103,2,PI/2)
+			if game.hero==4:
+				var fin=sculpt(head,accent,Vector3(side*0.577,0.132,-0.04),-side*0.73,lock)
+				fin.scale.y=1.38
+		var arm=body.get_node("Arm"+str(side))
+		sculpt(arm,kit[1],Vector3(0,-0.128,0),0,[[-0.05,0.196,0.204,0],[0.04,0.234,0.238,0],[0.177,0.174,0.186,0],[0.231,0.005,0.006,0]])
+		shape(arm,accent,0,-0.164,0,0.411,0.049,0.43,2)
+		var leg=lion.get_node("Leg"+str(side))
+		shape(leg,kit[1],0,-0.103,0,0.38,0.253,0.436,2)
+		shape(leg,accent,0,-0.223,0,0.393,0.048,0.447,2)
+		for i in 3:
+			shape(arm.get_node("Elbow"),"ffe1ad",(i-1)*0.055,-0.075,0.261,0.024,0.069,0.018,1,0.34)
+	for c in [GOLD,accent,kit[0],navy]:
+		if mats.has(c):
+			mats[c].roughness=0.32
+			mats[c].metallic=0.33 if c in [GOLD,accent] else 0.07
