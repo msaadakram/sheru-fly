@@ -1,5 +1,13 @@
 # Sheru Bhai – Flying Challenge
 
+## Version 7.0 · Mission Edition
+
+[Download Android APK](https://github.com/msaadakram/sheru-fly/raw/refs/heads/downloads-v7.0/Sheru.apk) · [Complete package ZIP](https://github.com/msaadakram/sheru-fly/archive/refs/heads/downloads-v7.0.zip) · [Screenshots and test results](https://github.com/msaadakram/sheru-fly/tree/downloads-v7.0)
+
+100 missions, 12 heroes, four difficulties and 100 collectible crowns. Signed Android debug build for ARM devices running Android 7.0 or later. All 400 level and difficulty combinations passed automated gameplay checks. Physical Android testing is pending.
+
+[Mission walkthrough](https://raw.githubusercontent.com/msaadakram/sheru-fly/v7.0/videos/v7.0/mission.mp4) · [Family roster](https://raw.githubusercontent.com/msaadakram/sheru-fly/v7.0/videos/v7.0/family.mp4) · [Level 1](https://raw.githubusercontent.com/msaadakram/sheru-fly/v7.0/videos/v7.0/gameplay.mp4) · [Tower destruction](https://raw.githubusercontent.com/msaadakram/sheru-fly/v7.0/videos/v7.0/impact.mp4) · [Legend finale](https://raw.githubusercontent.com/msaadakram/sheru-fly/v7.0/videos/v7.0/finale.mp4)
+
 Open game/project.godot in Godot 4.7.2 Standard. Run the main scene or use
 `godot --path game` from the repository root. No account or download is needed
 during play. The interface is in English.
