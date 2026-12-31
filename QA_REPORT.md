@@ -18,7 +18,7 @@ from their spawn position. It sends synthetic button presses and releases
 through the game's input handler. Aiming uses guard locations and the wind
 model. For difficult levels the script retries with different aim offsets
 (up to 44 attempts, including high arcs and middle-tower shots). A win requires every defender to drop by more
-than 0.68 world units before the shot budget expires. The tests use the
+than 0.68 world units and all mission objectives to be met before the shot budget expires. The tests use the
 normal win logic. Playthroughs are independent of the unlock sequence.
 
 See towers.log (Classic), mode0.log (Casual), mode2.log (Expert) and mode3.log (Legend) in
@@ -52,14 +52,14 @@ tools/record.sh creates the Level 1 and 100 videos under an isolated temporary p
 For the final level capture it sets prior levels to two stars so the last
 stage can be accessed directly. The actual shots are scripted drag inputs.
 
-## Version 6.0 verification
+## Version 7.0 verification
 
 | Mode | Cleared | Levels requiring a retry | Most attempts |
 |---|---:|---:|---:|
-| Casual | 100 | 0 | 1 |
-| Classic | 100 | 2 | 2 |
-| Expert | 100 | 8 | 11 |
-| Legend | 100 | 29 | 25 |
+| Casual | 100 | 1 | 2 |
+| Classic | 100 | 1 | 2 |
+| Expert | 100 | 6 | 4 |
+| Legend | 100 | 27 | 18 |
 
 There were no initial guard stability warnings. The generated layouts use
 20 plan templates with chapter-specific changes for the 100 tower
@@ -72,13 +72,13 @@ shots, and verifies that pause and out-of-range taps preserve abilities.
 It checks single use for all twelve moves and reloads the new preferences.
 The campaign clears use drag inputs without special moves.
 
-The 6.0 Android debug build uses the same signing certificate as the 5.0
+The 7.0 Android debug build uses the same signing certificate as the 6.0
 APK. Its application ID is unchanged. The manifest targets SDK 36 with a
 minimum of 24. Verification passed for v2 and v3 signatures, ZIP integrity
 and alignment. The only requested permission is vibration.
 
-The 6.0 tower runs rotate through all twelve heroes and record broken beam
-counts. tools/materials.gd tests the nine scenery options through save and
+The 7.0 tower runs rotate through all twelve heroes and record broken beam
+counts. tools/materials.gd tests the thirteen scenery options through save and
 reload. The same test injects velocity changes into an ice post and a
 timber plank. It checks free fall, different damage thresholds, progressive
 damage, the number of wood pieces, their total mass and linear momentum.
@@ -86,13 +86,13 @@ It is a controlled logic test. The campaign runs separately exercise real
 Godot collisions. Particle shards from ice are visual effects. Only the
 timber halves are new physical bodies.
 
-tools/demolition.gd records the Level 97 opening shot at 24 fps with Maple
-Keep selected. This short clip shows the impact and is separate from the
+tools/demolition.gd records the Level 97 opening shot at 24 fps with Sunrise
+Plains selected. This short clip shows the impact and is separate from the
 full campaign tests. Run it with a temporary XDG_DATA_HOME and the Godot
 --write-movie option.
 
 The finale video shows level 100 on Legend. The recorded inputs are
-scripted. Level 75 took 25 attempts in the full Legend test. Results can
+scripted. Level 96 took 18 attempts in the full Legend test. Results can
 vary with the physics step and contact order. Replay difficulty and
 comfort with the smaller aiming guide still need human testing.
 
@@ -101,3 +101,12 @@ checks velocity, gravity, mass, bounce or nearby tower motion as applicable.
 The navigation suite verifies the multi-digit hero IDs, wrapping in both
 directions, return to the level map and persistence after reload. The silent
 family.mp4 preview is rendered from the live roster at 15 fps.
+
+
+tools/missions.gd checks that removing guards alone cannot clear an
+unfinished ring, marked roof, demolition or combined mission. It moves
+physics bodies directly to isolate objective logic. It also checks missed
+and repeat crowns, milestone rewards, trail thresholds, save reload and
+reset. Campaign tests exercise actual launches. They verify level clears,
+not a perfect crown run. The mission walkthrough starts with three sample
+clears and enters Level 4 via the mission board.

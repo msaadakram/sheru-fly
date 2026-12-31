@@ -8,7 +8,7 @@ func _initialize():
 	assert(g.testing)
 	g.path="user://material-test.cfg"
 	g.set_physics_process(false)
-	for i in 9:
+	for i in 13:
 		g.cooldown=0
 		g.act("sky"+str(i))
 		g.reset_campaign()
@@ -41,5 +41,5 @@ func _initialize():
 	assert(is_equal_approx(half1.mass+half2.mass,wood.body.mass))
 	assert(((half1.linear_velocity+half2.linear_velocity)*0.5).is_equal_approx(wood.body.linear_velocity))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(g.path))
-	print("PASS nine scenery selections, free fall, ice shatter, accumulated damage, timber split, mass and linear momentum")
+	print("PASS thirteen scenery selections, free fall, ice shatter, accumulated damage, timber split, mass and linear momentum")
 	quit()

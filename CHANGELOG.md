@@ -47,3 +47,9 @@ Added seven original lion relatives to the tower campaign, with unique
 models and abilities. The roster shows each hero’s name, role and move,
 supports drag rotation and returns to the originating screen. Fixed hero
 selection and save handling for IDs above nine. Added family ability tests.
+
+## 7.0 debug
+
+Added mandatory mission objectives, a mission board, optional crown
+challenges, milestone rewards and automatic trail upgrades. Added four
+landscapes and fixed two-digit scenery selection.

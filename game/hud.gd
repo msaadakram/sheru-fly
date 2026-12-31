@@ -179,6 +179,7 @@ func content():
 			btn("play","Distance",315,479,217,B,66)
 			btn("upgrade","Upgrades",80,569,217,B,66)
 			btn("themes","Scenery",315,569,217,B,66)
+			btn("missions","Missions",849,42,189,R,57)
 			btn("settings","Settings",1052,42,184,N,57)
 			btn("roster","All heroes",625,42,212,N,57)
 		btn("leftHero","‹",656,566,74,N,70)
@@ -207,33 +208,42 @@ func content():
 		label(C.MOVES[g.hero].to_upper(),688,41,464,25,C.COLORS[g.hero])
 		label(C.HINTS[g.hero],688,79,464,18,W)
 		btn("choose","Play as "+C.HEROES[g.hero],734,587,370,Y,72)
+	elif s=="missions":
+		mission_board(g)
 	elif s=="themes":
 		box(0,0,1280,720,"071429f9",0)
-		label("Choose your scenery",40,13,1200,36)
-		label("Lobby and tower campaign",40,58,1200,19,M)
-		for i in C.SCENES.size():
-			var x=74+385*(i%3)
-			var y=101+174*(i/3)
+		label("Choose your scenery",50,17,700,34)
+		btn("sky0","✓   World default" if g.scenery_id==0 else "World default",783,18,264,Y if g.scenery_id==0 else B,55)
+		btn("menu","Back",1061,18,165,R,55)
+		for i in range(1,C.SCENES.size()):
+			var x=49+300*((i-1)%4)
+			var y=104+201*((i-1)/4)
 			var active=g.scenery_id==i
-			box(x-5,y-5,370,160,Y if active else B,12)
-			draw_texture_rect(vistas[g.unlocked/20 if i==0 else 4+i],Rect2(x,y,360,118),false)
-			box(x,y+112,360,38,N,5)
-			label(("✓   " if active else "")+C.SCENES[i],x,y+117,360,20,Y if active else W)
-			buttons["sky"+str(i)]=Rect2(x,y,360,150)
-		btn("menu","Back",498,627,284,B,61)
+			box(x-5,y-5,288,183,Y if active else B,12)
+			draw_texture_rect(vistas[4+i],Rect2(x,y,278,140),false)
+			box(x,y+135,278,38,N,5)
+			label(("✓   " if active else "")+C.SCENES[i],x,y+139,278,20,Y if active else W)
+			buttons["sky"+str(i)]=Rect2(x,y,278,173)
 	elif s=="map":
 		campaign(g)
 	elif s=="sling":
 		var v=g.valley
 		box(24,22,246,70,Y,34)
 		box(27,25,240,64,N,32)
-		label("DOWN    %d / %d"%[v.score,v.score+v.targets.size()],24,39,246,24,Y)
+		label("GUARDS    %d / %d"%[v.score,v.score+v.targets.size()],24,39,246,24,Y)
 		box(407,26,466,60,N,30)
-		label("%02d    /    %s"%[v.level+1,C.WORLDS[v.chapter]],407,38,466,24)
+		label("%02d    /    %s"%[v.level+1,C.MISSIONS[v.mission]],407,38,466,24)
 		var badge=C.HEROES[g.hero]+"   /   "+C.MODES[g.difficulty].to_upper()
 		if v.wall_height>0: badge+="   /   WALL"
 		box(462,93,356,39,"0b1836ec",19)
 		label(badge,462,99,356,18,Y if g.difficulty>=2 else M)
+		var goal_complete=v.objective_done() if v.mission!=0 else v.targets.is_empty()
+		box(440,140,400,50,"081935eb",25)
+		label("✓   Objective complete" if goal_complete else v.objective_text(),440,148,400,22,"74f2bc" if goal_complete else W)
+		if v.mode=="ready":
+			box(926,99,327,47,"081935e8",22)
+			crown(955,122,0.78,true)
+			label("Crown earned" if g.crowns[v.level] else C.BONUSES[v.level%5],975,108,263,19,Y)
 		if v.wind!=0:
 			box(26,102,243,45,N,20)
 			label("WIND   %s   %.2f"%["→" if v.wind>0 else "←",absf(v.wind)],26,108,243,22,M)
@@ -257,7 +267,7 @@ func content():
 			label("%d   SHOT%s"%[v.shots,"" if v.shots==1 else "S"],27,640,200,24,W)
 		if v.mode=="ready" and not g.precise:
 			box(247,624,721,66,N,32)
-			label("Pull left and down   •   Knock the guards off",247,639,721,23,W)
+			label(("All guards down   •   Finish the objective" if v.targets.is_empty() else "Pull left and down   •   Knock the guards off"),247,639,721,23,W)
 			btn("fine","Fine aim",987,623,266,Y,66)
 		elif v.mode=="drag":
 			box(253,619,955,78,N,28)
@@ -280,7 +290,11 @@ func content():
 			buttons.clear()
 			var final=v.level==99
 			panel("Paused" if v.stopped else (("Campaign clear!" if final else "Tower cleared!") if v.won else "Try another angle"))
-			label("%s    /    %d guard%s down"%[C.WORLDS[v.chapter],v.score,"" if v.score==1 else "s"],320,153,640,24,M)
+			var status=C.WORLDS[v.chapter]+"   /   "+C.MISSIONS[v.mission]
+			if v.won and v.crown_reward>0: status="Crown earned   •   +%d bonus included"%v.crown_reward
+			elif not v.won and not v.objective_done(): status=v.objective_text()
+			elif v.won and g.crowns[v.level]==0: status="Replay for a crown   •   "+C.BONUSES[v.level%5]
+			label(status,320,153,640,22,Y if v.crown_reward>0 else M)
 			if v.won:
 				for j in 3: star(Vector2(484+j*50,232),21,j<v.rating)
 				label("+%d coins"%v.reward,615,207,240,30,Y)
@@ -360,7 +374,7 @@ func content():
 	elif s=="credits":
 		panel("Credits")
 		label("Sheru Bhai   /   Flying Challenge",320,174,640,27)
-		label("Original procedural art and sound",320,230,640,21,M)
+		label("Procedural models and audio   •   ImageGen landscapes",320,230,640,21,M)
 		label("Godot Engine   •   MIT License",320,332,640,24)
 		label("godotengine.org/license",320,378,640,20)
 		btn("return","Back",380,542,520,R)
@@ -403,6 +417,7 @@ func campaign(g):
 		else:
 			buttons["level"+str(id)]=Rect2(x,y,174,79)
 			label("%02d"%(id+1),x,y+5,174,31,N if current else W)
+			if g.crowns[id]: crown(x+23,y+22,0.68,true)
 			if g.medals[id]>0:
 				var rank=g.medals[id]-1
 				draw_circle(Vector2(x+149,y+23),15,Color([M,"9dbaff","ffa951","ff6995"][rank]))
@@ -412,7 +427,7 @@ func campaign(g):
 				for j in 3: star(Vector2(x+61+j*26,y+57),11,j<g.stars[id])
 	box(148,559,984,116,N,28)
 	btn("mode",C.MODES[g.difficulty]+"   ↻",166,573,197,R if g.difficulty==3 else B,53)
-	label("%d shots   /   Tap to change"%(C.budget(w,g.difficulty)),154,638,220,15,M)
+	label("%d base shots   /   Tap to change"%(C.budget(w,g.difficulty)),154,638,220,15,M)
 	btn("roster","Change hero",865,581,241,Y,66)
 	label(C.HEROES[g.hero]+"   /   "+C.MOVES[g.hero],372,571,480,23,W)
 	label(C.HINTS[g.hero],372,611,480,18,M)
@@ -439,3 +454,56 @@ func weather(v):
 				draw_line(p-Vector2.RIGHT*length,p+Vector2.RIGHT*length,Color("ffffffaa"),1.4)
 			12:
 				draw_circle(Vector2(fposmod(x+23*sin(i+clock),1280),fposmod(y+clock*78*speed,720)),2.8*speed,Color("ffffffbe"))
+			13,14,15,16:
+				var drift=clock*speed
+				var p=Vector2(fposmod(x+sin(i+drift)*29+drift*9,1280),fposmod(y-drift*22,720))
+				var size=1.7+sin(clock*2+i)
+				var hue=Color(["ffdc81","97ffbc","d6ffff","ffae42"][v.region-13])
+				if v.region==15: p.y=430+fposmod(p.y,178)
+				draw_circle(p,size*2.7,Color(hue,0.13))
+				draw_circle(p,size,Color(hue,0.8))
+
+func crown(x,y,k,lit):
+	var pts=PackedVector2Array()
+	for p in [Vector2(-16,-10),Vector2(-8,-3),Vector2(0,-15),Vector2(8,-3),Vector2(16,-10),Vector2(12,8),Vector2(-12,8)]:
+		pts.append(Vector2(x,y)+p*k)
+	draw_colored_polygon(pts,Color(Y if lit else "526887"))
+	draw_line(Vector2(x-11*k,y+12*k),Vector2(x+11*k,y+12*k),Color("ff9028" if lit else B),3*k)
+
+func mission_board(g):
+	var first=g.board_page*5
+	var count=g.crowns.count(1)
+	draw_texture_rect(vistas[first/20],Rect2(0,0,1280,720),false)
+	box(0,0,1280,720,"061429cf",0)
+	btn("menu","‹   Home",45,36,155,N,59)
+	label("MISSIONS    /    "+C.WORLDS[first/20].to_upper(),216,25,680,32)
+	label("Drop every guard and complete the listed objective",200,72,713,19,M)
+	box(946,29,281,74,N,27)
+	crown(987,66,1.22,true)
+	label("%d / 100 crowns"%count,1011,49,198,22,Y)
+	for j in 5:
+		var id=first+j
+		var y=122+j*91
+		var goal=C.objective(id)
+		var locked=id>g.unlocked
+		var text_color="91a6c3" if locked else W
+		box(119,y,1042,81,"102448f7",20)
+		box(132,y+11,71,59,B,16)
+		label("%02d"%(id+1),132,y+23,71,24,text_color)
+		label(C.MISSIONS[goal],210,y+7,380,22,text_color)
+		var task=["Drop every guard","Fly through the gold ring","Move the diamond roof","Dislodge %d beams"%(2+id/40),"Gold ring + diamond roof"][goal]
+		label(task,209,y+42,382,17,M)
+		crown(631,y+41,0.9,g.crowns[id]==1)
+		label("Crown earned" if g.crowns[id] else C.BONUSES[id%5],654,y+25,253,19,Y if g.crowns[id] else text_color)
+		if locked: label("Locked",923,y+24,206,21,text_color)
+		else: btn("level"+str(id),"Replay" if g.stars[id] else "Play",923,y+10,206,B if g.stars[id] else Y,55)
+	if first>0: btn("older","‹",15,294,83,B,91)
+	if first<95: btn("newer","›",1181,294,83,B,91)
+	box(120,587,1041,107,N,24)
+	label("60 coins per crown   •   150 extra every five",136,598,634,21,Y)
+	var rank=C.trail_rank(count)
+	var track=C.TRAIL_NAMES[rank]+" trail"
+	if rank+1<C.TRAIL_AT.size(): track+="    •    "+C.TRAIL_NAMES[rank+1]+" at "+str(C.TRAIL_AT[rank+1])
+	label(track,142,641,412,19,M)
+	for i in 5: crown(581+33*i,656,0.69,i<count%5 or count==100)
+	btn("missing","Find next crown",797,607,330,B,61)

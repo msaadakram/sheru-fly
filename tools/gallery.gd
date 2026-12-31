@@ -15,7 +15,7 @@ func _initialize():
 	await snap("home")
 	for i in 12:
 		g.hero=i
-		g.scenery_id=4+i%5
+		g.scenery_id=4+i%9
 		g.change("studio")
 		g.valley.t=0.6
 		await snap("hero"+str(i))
@@ -26,16 +26,21 @@ func _initialize():
 	g.unlocked=52
 	for i in 52: g.stars[i]=3-i%3
 	for i in 52: g.medals[i]=i%4+1
+	for i in 52: g.crowns[i]=1 if i%3!=0 else 0
+	g.board_page=10
+	g.change("missions")
+	await snap("missions")
 	g.difficulty=3
 	g.course=52
 	g.chapter=2
 	g.change("map")
 	await snap("levels")
 	g.set_physics_process(false)
+	g.crowns.fill(0)
 	for i in 4:
 		g.hero=i+1
-		g.course=[8,35,59,99][i]
-		g.scenery_id=i+5
+		g.course=[1,22,43,99][i]
+		g.scenery_id=i+9
 		g.precise=i%2==1
 		g.change("sling")
 		g.valley.tick(0.02)

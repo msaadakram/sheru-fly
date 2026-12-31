@@ -6,7 +6,7 @@ func _initialize():
 	await process_frame
 	var g=current_scene
 	g.path="user://demolition-demo.cfg"
-	g.scenery_id=6
+	g.scenery_id=9
 	g.hero=2
 	g.course=96
 	g.change("sling")

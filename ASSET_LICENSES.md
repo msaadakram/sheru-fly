@@ -20,3 +20,6 @@ geometry in game/sling.gd.
 game/seasons.png contains four new landscapes generated with ImageGen for
 version 4.0. The weather is drawn procedurally. tools/fracture_audio.py
 synthesizes the original ice and timber impact sounds.
+
+game/festival.png contains four original ImageGen backgrounds for version
+7.0. The ring, roof marker, crown icons and atmospheric effects use game code.

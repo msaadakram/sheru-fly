@@ -48,6 +48,8 @@ func setup(g,idx,menu=false):
 	chapter=level/20
 	region=chapter if game.scenery_id==0 else 4+game.scenery_id
 	max_shots=Campaign.budget(chapter,g.difficulty)
+	mission=Campaign.objective(level)
+	if mission in [2,3,4]: max_shots+=1
 	shots=max_shots
 	if chapter>=2 and level%20>=5: wind=(-1 if level%2 else 1)*(chapter-1)*0.55
 	if g.difficulty>=2: update_wind()
@@ -68,6 +70,7 @@ func setup(g,idx,menu=false):
 	if region>0:
 		bg.albedo_texture=preload("res://worlds.png") if region<=4 else preload("res://skies.png")
 		if region>8: bg.albedo_texture=preload("res://seasons.png")
+		if region>12: bg.albedo_texture=preload("res://festival.png")
 		bg.uv1_scale=Vector3(0.49,0.49,1)
 		bg.uv1_offset=Vector3(0.005+0.5*((region-1)%2),0.005+0.5*(((region-1)%4)/2),0)
 	coast.material_override=bg
@@ -108,8 +111,11 @@ func setup(g,idx,menu=false):
 	shape(pouch,RED,0,0.045,0.26,0.97,0.28,0.44)
 	for side in [-1,1]:
 		shape(pouch,GOLD,side*0.36,0.08,0.44,0.12,0.12,0.05)
+	var colors=Campaign.TRAILS[Campaign.trail_rank(game.crowns.count(1))]
 	for i in 9:
-		streak.append(shape(self,c[2] if i%2 else WHITE,0,0,0,0.05,0.05,0.05))
+		var spark_color=c[2] if i%2 else WHITE
+		if colors.size()>0: spark_color=colors[i%colors.size()]
+		streak.append(shape(self,spark_color,0,0,0,0.05,0.05,0.05))
 	for i in [27,19,11,7][game.difficulty]:
 		trail.append(shape(self,WHITE,0,0,0,0.1,0.1,0.1))
 	world=joint(self)
@@ -123,6 +129,7 @@ func setup(g,idx,menu=false):
 		var glint=shape(self,"fff4bf",0,0,-0.5,0.09,0.09,0.09,1)
 		sun_glints.append(glint)
 	build()
+	setup_mission()
 	if game.difficulty==3 or (game.difficulty==2 and level%5==4) or (game.difficulty==1 and level%20==19): rampart()
 	pose_all(0.01)
 
@@ -133,7 +140,7 @@ func wood(n,x,y,z,w,h,a):
 
 func palm(x,y,z,s):
 	var tree=joint(self,x,y,z)
-	if region in [9,10]: return
+	if region in [9,10,13,14,16]: return
 	if region in [2,7,12]:
 		for i in 5: shape(tree,"f7ffff" if i%2 else "236598",0,1+i*0.89,0,3.3-i*0.5,2.1,2,3)
 		return
@@ -280,6 +287,7 @@ func build():
 			y+=height
 			beam(x+offset,y+0.135,wide*2+0.43,0.27,unit%5==3 and i==0)
 			y+=0.27
+		roofs.append(supports.back().body)
 		defender(x+0.14*cos(level+j),y)
 		if count==1 and unit>4:
 			defender(x+0.86,y)
@@ -352,6 +360,10 @@ func finish(success):
 	if success:
 		rating=clampi(4-(max_shots-shots),1,3)
 		reward=30+shots*10+chapter*5+game.difficulty*10
+		if bonus_met() and game.crowns[level]==0:
+			game.crowns[level]=1
+			crown_reward=60+(150 if game.crowns.count(1)%5==0 else 0)
+			reward+=crown_reward
 		game.data.cash+=reward
 		game.stars[level]=maxi(rating,game.stars[level])
 		if game.difficulty+1>game.medals[level]:
@@ -405,7 +417,9 @@ func tick(dt):
 			targets.remove_at(i)
 			game.sound("coin")
 			score+=1
-	if not home and mode!="end" and targets.is_empty(): finish(true)
+	if mode!="end":
+		update_mission()
+		if targets.is_empty() and objective_done(): finish(true)
 	if mode=="fly" and age>2.45 and (age>4.6 or ball.position.y<0 or ball.linear_velocity.length()<0.75 or ball.position.x>17):
 		if shots==0:
 			if age<5.5 and targets.any(func(a): return a[0].linear_velocity.length()>0.35):
@@ -986,3 +1000,80 @@ func family_model(id):
 			shape(head,"784328",0,0.067,0.678,0.092,0.044,0.035,1)
 			for j in 5:
 				shape(head,"eaf4ff",(j-2)*0.103,-0.345,0.465,0.225,0.568-0.116*abs(j-2),0.225,0,0.136*(j-2))
+
+var mission=0
+var roofs=[]
+var marked
+var beacon
+var gate
+var crossed=false
+var roof_down=false
+var pieces=[]
+var collapsed=0
+var quota=0
+var crown_reward=0
+
+func setup_mission():
+	if mission in [1,4]:
+		gate=joint(self,6.3,4.36+0.14*(level%4),0)
+		var hoop=shape(gate,GOLD,0,0,0,2.32,0.21,2.32,4)
+		hoop.rotation.x=PI/2
+		for j in 12:
+			var a=TAU*j/12
+			shape(gate,WHITE,cos(a)*0.99,sin(a)*0.99,0.125,0.105,0.105,0.105)
+	if mission in [2,4]:
+		marked=roofs[(level/10)%roofs.size()]
+		beacon=joint(marked,0,0,0.68)
+		shape(beacon,INK,0,0,0,0.59,0.59,0.08,1,PI/4)
+		shape(beacon,GOLD,0,0,0.06,0.48,0.48,0.08,1,PI/4)
+		shape(beacon,"e32456",0,0,0.13,0.28,0.28,0.08,1,PI/4)
+	if mission==3: quota=mini(supports.size(),2+chapter/2)
+	for piece in supports:
+		pieces.append([piece.body,piece.body.position])
+
+func update_mission():
+	if gate and not crossed:
+		gate.rotation.z=t*0.56
+		if mode=="fly" and ball.position.distance_to(gate.position)<1.27:
+			crossed=true
+			gate.hide()
+			burst(gate.position,"42eecc")
+			game.sound("coin")
+	if shots==max_shots: return
+	for i in range(pieces.size()-1,-1,-1):
+		var b=pieces[i][0]
+		var origin=pieces[i][1]
+		if not is_instance_valid(b) or b.is_queued_for_deletion() or b.position.distance_to(origin)>0.5 or absf(b.rotation.z)>0.65:
+			if mission in [2,4] and not roof_down and b==marked:
+				roof_down=true
+				if is_instance_valid(beacon): beacon.hide()
+				burst(origin,"ff3277")
+				game.sound("coin")
+			collapsed+=1
+			pieces.remove_at(i)
+
+func objective_done():
+	match mission:
+		1: return crossed
+		2: return roof_down
+		3: return collapsed>=quota
+		4: return crossed and roof_down
+	return true
+
+func objective_text():
+	match mission:
+		1: return "Fly through the gold ring"
+		2: return "Dislodge the diamond roof"
+		3: return "Dislodge beams   %d / %d"%[mini(collapsed,quota),quota]
+		4:
+			if not crossed and not roof_down: return "Gold ring + diamond roof"
+			return "Dislodge the diamond roof" if crossed else "Fly through the gold ring"
+	return "Drop every guard"
+
+func bonus_met():
+	match level%5:
+		0: return shots>0
+		1: return breaks>0
+		2: return skill_ready
+		3: return max_shots-shots<=2
+		_: return not skill_ready

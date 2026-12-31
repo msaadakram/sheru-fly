@@ -29,7 +29,11 @@ func _initialize():
 				if a[0].position.distance_to(a[1])>0.13: print("UNSTABLE ",level+1," ",a[0].position)
 			var angles=[]
 			while v.mode=="ready" and v.shots>0:
-				var aim=v.targets[1 if attempt>=10 and attempt%2==0 and v.targets.size()>1 else 0][0].position
+				var aim=Vector3.ZERO
+				if not v.targets.is_empty(): aim=v.targets[1 if attempt>=10 and attempt%2==0 and v.targets.size()>1 else 0][0].position
+				elif is_instance_valid(v.marked) and not v.roof_down: aim=v.marked.position
+				elif v.mission==3 and not v.pieces.is_empty(): aim=v.pieces.back()[0].position
+				else: aim=Vector3(12,4.5,0)
 				var x=1.81
 				if attempt>24:
 					x=1.34+0.037*((attempt*7+v.shots*3)%10)

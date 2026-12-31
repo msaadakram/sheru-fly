@@ -6,8 +6,7 @@ during play. The interface is in English.
 
 Select Play to resume at your highest unlocked stage, or open Levels
 to choose a hero, adjust the difficulty, browse worlds and replay stages.
-Clear a level by dropping every masked guard off their tower before running
-out of shots. Pull left and down, then release. Aim for a support beneath
+Drop every guard and finish the mission objective before running out of shots. Pull left and down, then release. Aim for a support beneath
 the guards or hit a guard directly. A horizontal slide alone earns no points.
 Return the pointer near its starting point before releasing to cancel.
 The dots preview the path until contact. Later worlds add crosswinds.
@@ -19,6 +18,29 @@ The dots preview the path until contact. Later worlds add crosswinds.
 | Frost Ridge | 41–60 | 4 |
 | Jade Falls | 61–80 | 3 |
 | Neon Heights | 81–100 | 3 |
+
+## Missions and crowns
+
+Open Missions on the home screen to see five stages per page. Find next
+crown jumps to the earliest unlocked stage with an unfinished bonus.
+The crown is optional. Every level requires dropping all the guards.
+
+| Mission | Additional requirement |
+|---|---|
+| Guard patrol | Clear the guards |
+| Sky run | Fly through the gold ring |
+| Beacon raid | Move, tilt or break the roof marked with a diamond |
+| Demolition | Dislodge the requested number of original beams |
+| Fortress finale | Pass the ring and dislodge the diamond roof |
+
+Goals accumulate across shots in the same attempt. Beacon raids,
+demolitions and fortress finales give one extra shot over the base budget.
+A first crown earns 60 coins. Every fifth crown adds 150 more. Mint,
+Sunset, Glacier, Orchid, Solar and Prism trails equip automatically at
+5, 15, 30, 50, 75 and 100 crowns. Existing saves keep their stars and medals.
+Use Scenery to try Sunrise Plains, Glow Grove, Sailor Bay and Festival Palace.
+
+## Difficulty
 
 Tap the mode under the Levels grid to change difficulty.
 

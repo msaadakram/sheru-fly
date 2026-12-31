@@ -28,12 +28,14 @@ var props={}
 var particles=[]
 var testing=false
 var valley
+var board_page=0
 var course=0
 const Roster=preload("res://campaign.gd")
 var roster_origin="menu"
 var hero=0
 var chapter=0
 var stars=PackedInt32Array()
+var crowns=PackedByteArray()
 var medals=PackedByteArray()
 var unlocked=0
 var difficulty=1
@@ -50,6 +52,8 @@ func reset_campaign():
 	difficulty=1
 	stars.resize(100)
 	stars.fill(0)
+	crowns.resize(100)
+	crowns.fill(0)
 	medals.resize(100)
 	medals.fill(0)
 	unlocked=0
@@ -134,6 +138,7 @@ func save():
 	cfg.set_value("save","game",data)
 	cfg.set_value("towers","stars",stars)
 	cfg.set_value("towers","medals",medals)
+	cfg.set_value("towers","crowns",crowns)
 	cfg.set_value("towers","hero",hero)
 	cfg.set_value("towers","scenery",scenery_id)
 	cfg.set_value("towers","precise",precise)
@@ -167,6 +172,10 @@ func read_save():
 	if badges is PackedByteArray and badges.size()==100:
 		for i in 100:
 			if stars[i]>0: medals[i]=clampi(badges[i],0,4)
+	var collected=cfg.get_value("towers","crowns",PackedByteArray())
+	if collected is PackedByteArray and collected.size()==100:
+		for i in 100:
+			if stars[i]>0 and collected[i]==1: crowns[i]=1
 	var challenge=cfg.get_value("towers","difficulty",1)
 	if challenge is int: difficulty=clampi(challenge,0,3)
 	var selected=cfg.get_value("towers","hero",0)
@@ -226,6 +235,17 @@ func act(key):
 			roster_origin=state
 			change("roster")
 		"choose": change(roster_origin)
+		"missions":
+			board_page=unlocked/5
+			change("missions")
+		"older": board_page=maxi(0,board_page-1)
+		"newer": board_page=mini(19,board_page+1)
+		"missing":
+			for i in range(unlocked+1):
+				if crowns[i]==0:
+					board_page=i/5
+					return
+			notify_player("All available crowns collected")
 		"studio","themes": change(key)
 		"leftHero","rightHero":
 			hero=posmod(hero+(1 if key=="rightHero" else -1),Roster.HEROES.size())
@@ -292,7 +312,9 @@ func act(key):
 				return
 			var i=int(key.right(1))
 			if key.begins_with("sky"):
-				scenery_id=i
+				var sky=key.substr(3)
+				if not sky.is_valid_int() or int(sky)<0 or int(sky)>=Roster.SCENES.size(): return
+				scenery_id=int(sky)
 				save()
 				change("menu")
 				return
