@@ -37,4 +37,5 @@ func _initialize():
 	for frame in 85: await process_frame
 	print("Demolition win ",g.valley.won," beams ",g.valley.collapsed," crowns ",g.crowns.count(1))
 	g.music.stop()
+	for i in 5: await process_frame
 	quit()

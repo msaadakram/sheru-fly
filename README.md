@@ -1,5 +1,9 @@
 # Sheru Bhai – Flying Challenge
 
+## Version 8.1 · Sound effects
+
+Use **Settings → Audio FX** to switch sound effects and voices on or off separately from music. Listen for the sling stretching and snapping, the metal clang of a steel beam, falling masonry, a guard dropping and the ring or crown confirmation. Each hero power uses a different combination of sound and pitch. Distance mode adds spring, balloon, fan, magnet and sand effects.
+
 ## Version 8.0 · Siege
 
 Select **Siege / Tall towers** on the home screen, then choose an unlocked mission. Siege shares progress with the other four modes. Two or three buildings rise up to six floors. The wind reverses after each shot and a barrier protects the foundations. Try a high arc into the second floor to make the upper floors topple onto the next building.

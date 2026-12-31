@@ -314,7 +314,7 @@ func pointer(e):
 		if e.pressed:
 			anchor=e.position
 			mode="drag"
-			game.sound("jump")
+			game.sound("draw")
 
 func drag(e):
 	if stopped or mode!="drag": return
@@ -343,7 +343,7 @@ func fire():
 	mode="fly"
 	age=0
 	kick=1
-	game.sound("boost")
+	game.sound("release",0.8+pull.length()*0.2)
 	ball=rigid(ORIGIN.x-pull.x,ORIGIN.y-pull.y,3.9)
 	var hitbox=CollisionShape3D.new()
 	hitbox.shape=SphereShape3D.new()
@@ -357,7 +357,7 @@ func fire():
 
 func impact(_body):
 	if not ball or ball.linear_velocity.length()<2: return
-	game.sound("hit")
+	game.sound("steel" if _body.get_meta("material","")=="steel" else "hit",1.0,-1,0.12)
 	flourish=0.26
 	burst(ball.position,TEAL)
 	if game.data.settings[2] and OS.get_name()=="Android": Input.vibrate_handheld(24)
@@ -399,6 +399,7 @@ func tick(dt):
 	age+=dt
 	kick=maxf(0,kick-dt*2.6)
 	flourish=maxf(0,flourish-dt)
+	if delay>0 and delay<=dt and crown_reward>0: game.sound("crown")
 	delay=maxf(0,delay-dt)
 	for i in range(shards.size()-1,-1,-1):
 		var p=shards[i]
@@ -430,7 +431,7 @@ func tick(dt):
 			tumbling.append([a[2],a[0].linear_velocity.limit_length(6)+Vector3.UP*1.4,clampf(a[0].angular_velocity.z,-9,9)])
 			a[0].queue_free()
 			targets.remove_at(i)
-			game.sound("coin")
+			game.sound("drop",1.0+score*0.1)
 			score+=1
 	if mode!="end":
 		update_mission()
@@ -646,6 +647,8 @@ func outfit(actor,c):
 func set_precision():
 	pull=Vector2.RIGHT.rotated(deg_to_rad(precision_angle))*precision_power/50.0
 
+const POWER_FX=["pulse","lift","wind","dive","magnet","boost","wind","thunder","lift","spring","wind","thunder"]
+const POWER_PITCH=[1.0,1.0,1.6,1.0,0.72,0.86,0.8,1.35,1.42,1.16,0.57,0.88]
 func control(key):
 	if stopped or home: return
 	if key=="skill":
@@ -657,12 +660,13 @@ func control(key):
 					in_range=true
 					break
 			if not in_range:
+				game.sound("denied")
 				game.notify_player("Tap again closer to the tower")
 				return
 			game.notice_time=0
 		skill_ready=false
 		pulse=0.36
-		game.sound("boost")
+		game.sound(POWER_FX[game.hero],POWER_PITCH[game.hero])
 		burst(ball.position,Campaign.COLORS[game.hero])
 		match game.hero:
 			0,4:
@@ -724,7 +728,6 @@ func control(key):
 
 var supports=[]
 var breaks=0
-var last_crack=-1.0
 
 # Sample velocity changes after each physics step. Subtract free fall so
 # airborne beams only take damage when hit, including by other falling beams.
@@ -777,9 +780,7 @@ func fracture(piece):
 		if piece.kind=="stone": hue=["9bacc3","414a6a"]
 		var chip=shape(self,hue[j%2],pos.x,pos.y,0.93,0.065+j*0.009,0.23,0.09,3 if piece.ice else 1,j)
 		shards.append([chip,velocity*0.42+Vector3(cos(j*2.4),sin(j*2.4)+0.4,0)*(1+j%4),0.52])
-	if t-last_crack>0.085:
-		game.sound("ice" if piece.ice else "timber")
-		last_crack=t
+	game.sound("timber" if piece.kind=="wood" else piece.kind,0.94+0.04*(breaks%4),-1,0.115)
 	flourish=maxf(flourish,0.17)
 
 # Keep the limb geometry local to its joint, including cuffs and boot soles.
@@ -1077,7 +1078,7 @@ func update_mission():
 			crossed=true
 			gate.hide()
 			burst(gate.position,"42eecc")
-			game.sound("coin")
+			game.sound("ring")
 	if shots==max_shots: return
 	for i in range(pieces.size()-1,-1,-1):
 		var b=pieces[i][0]
@@ -1087,8 +1088,10 @@ func update_mission():
 				roof_down=true
 				if is_instance_valid(beacon): beacon.hide()
 				burst(origin,"ff3277")
-				game.sound("coin")
+				game.sound("ring",0.78)
 			collapsed+=1
+			if collapsed%3==0: game.sound("rubble",0.95,-4,0.48)
+			if mission==3 and collapsed==quota: game.sound("ring",1.14)
 			pieces.remove_at(i)
 
 func objective_done():
@@ -1128,6 +1131,7 @@ const MASONRY={
 func masonry(x,y,w,h,kind):
 	var spec=MASONRY[kind]
 	var b=rigid(x,y,spec[0])
+	b.set_meta("material",kind)
 	var dims=Vector3(w,h,0.78)
 	collider(b,dims)
 	b.physics_material_override=PhysicsMaterial.new()

@@ -23,3 +23,7 @@ synthesizes the original ice and timber impact sounds.
 
 game/festival.png contains four original ImageGen backgrounds for version
 7.0. The ring, roof marker, crown icons and atmospheric effects use game code.
+
+Version 8.1 adds 21 original synthesized effects from tools/game_fx.py.
+Run the script from the project root with Python and NumPy to regenerate
+the WAVs and build/Effects.wav listening reel.

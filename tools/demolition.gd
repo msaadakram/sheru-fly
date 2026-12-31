@@ -36,4 +36,5 @@ func _initialize():
 			root.get_texture().get_image().save_png(ProjectSettings.globalize_path("res://../build/collapse%d.png"%i))
 	print("Broken beams ",v.breaks," guards down ",v.score)
 	g.music.stop()
+	for i in 5: await process_frame
 	quit()

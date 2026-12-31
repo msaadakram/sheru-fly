@@ -110,6 +110,11 @@ func _ready():
 	for bus in ["Music","Effects","Voices"]:
 		AudioServer.add_bus()
 		AudioServer.set_bus_name(AudioServer.bus_count-1,bus)
+	for i in 10:
+		var player=AudioStreamPlayer.new()
+		add_child(player)
+		fx_players.append(player)
+	AudioServer.add_bus_effect(0,AudioEffectHardLimiter.new())
 	add_child(music)
 	music.bus="Music"
 	music.volume_db=-10
@@ -192,15 +197,27 @@ func settings():
 	get_viewport().scaling_3d_scale=1.0 if data.settings[4] else 0.75
 	for i in 3: AudioServer.set_bus_mute(AudioServer.get_bus_index(["Music","Effects","Voices"][i]),not data.settings[mini(1,i)])
 
-func sound(id):
-	if testing or not data.settings[1]: return
-	var a=AudioStreamPlayer.new()
-	add_child(a)
-	a.stream=load("res://"+id+".wav")
-	a.bus="Voices" if id=="voice" else "Effects"
-	a.volume_db=-6
-	a.finished.connect(a.queue_free)
-	a.play()
+	if not data.settings[1]:
+		for player in fx_players: player.stop()
+
+var fx_players=[]
+var fx_streams={}
+var fx_next={}
+var fx_time=0.0
+var fx_index=0
+
+# Separate clocks and pitches keep playback independent of gameplay RNG.
+func sound(id, pitch=1.0, gain=0.0, interval=0.06):
+	if testing or not data.settings[1] or fx_time<fx_next.get(id,0.0): return
+	fx_next[id]=fx_time+interval
+	if not fx_streams.has(id): fx_streams[id]=load("res://"+id+".wav")
+	var player=fx_players[fx_index]
+	fx_index=(fx_index+1)%fx_players.size()
+	player.stream=fx_streams[id]
+	player.bus="Voices" if id=="voice" else "Effects"
+	player.volume_db=-7+gain
+	player.pitch_scale=pitch
+	player.play()
 
 func change(s):
 	notice_time=0
@@ -226,14 +243,21 @@ func cost(i): return roundi(100*pow(1.35,data.up[i]))
 
 func act(key):
 	if key in ["zoom_in","zoom_out","zoom_reset"]:
-		if state=="sling": valley.change_zoom({"zoom_in":1.2,"zoom_out":1/1.2,"zoom_reset":0}[key])
+		if state=="sling":
+			sound("tick",0.85 if key=="zoom_out" else 1.2)
+			valley.change_zoom({"zoom_in":1.2,"zoom_out":1/1.2,"zoom_reset":0}[key])
 		return
 	if key in ["up","down","more","less","fine","shoot","skill","cancelshot"]:
-		if state=="sling" and valley: valley.control(key)
+		if state=="sling" and valley:
+			if key in ["up","down","more","less","fine"] and valley.mode=="ready" and not valley.stopped:
+				sound("tick",0.9 if key in ["down","less"] else 1.12)
+			valley.control(key)
 		return
 	if cooldown>0: return
 	cooldown=0.16
-	sound("tap")
+	if key in ["leftHero","rightHero","choose","mode","siege"] or key.begins_with("hero") or key.begins_with("sky"):
+		sound("select")
+	elif key not in ["boost","launch","set1"]: sound("tap")
 	match key:
 		"roster":
 			roster_origin=state
@@ -319,6 +343,7 @@ func act(key):
 				if id>=0 and id<=unlocked:
 					course=id
 					change("sling")
+				else: sound("denied")
 				return
 			var i=int(key.right(1))
 			if key.begins_with("sky"):
@@ -337,9 +362,11 @@ func act(key):
 				return
 			if key.begins_with("buy"):
 				if data.up[i]>=CAPS[i]:
+					sound("denied")
 					notify_player("Maximum level reached")
 					return
 				if data.cash<cost(i):
+					sound("denied")
 					notify_player("Need %d more coins"%(cost(i)-data.cash))
 					return
 				data.cash-=cost(i)
@@ -348,22 +375,29 @@ func act(key):
 			elif key.begins_with("kit"):
 				if not data.owned[i]:
 					if data.cash<150:
+						sound("denied")
 						notify_player("Need %d more coins"%(150-data.cash))
 						return
 					data.cash-=150
 					data.owned[i]=true
+				sound("select",1.22)
 				data.skin=i
 				actors()
 				if state=="studio": refresh_valley()
 			elif key.begins_with("set"):
 				data.settings[i]=not data.settings[i]
 				settings()
+				if i==1: sound("select")
 			save()
 
+const ITEM_FX=["spring","horn","horn","horn","wind","spring","boost","coin","magnet","select","splash","sand","spring","pop","ring"]
+const ITEM_PITCH=[1.0,0.8,0.65,1.28,1.0,1.25,1.0,1.0,1.0,0.8,1.0,1.0,0.67,1.0,1.0]
 func impact(k):
 	message=Flight.ITEMS[k] if k>=0 else "Bounce!"
 	fade=0.58
-	sound(["jump","horn","horn","horn","boost","jump","boost","coin","jump","win","splash","hit","jump","jump","win"][k] if k>=0 else "hit")
+	if k<0: sound("hit",1.0,-2,0.13)
+	else:
+		sound(ITEM_FX[k],ITEM_PITCH[k],-2 if k==7 else 0)
 	if data.settings[2] and k!=7 and OS.get_name()=="Android": Input.vibrate_handheld(22)
 	for i in 7:
 		var a=TAU*i/7
@@ -377,6 +411,7 @@ func reset_props():
 	particles.clear()
 
 func _physics_process(dt):
+	fx_time+=dt
 	notice_time=maxf(0,notice_time-dt)
 	cooldown=maxf(0,cooldown-dt)
 	timer+=dt
@@ -387,6 +422,7 @@ func _physics_process(dt):
 		flight.launch(meter,data.up,randi())
 		change("fly")
 		impact(-1)
+		sound("release",0.9+meter*0.25)
 		message="PERFECT!" if meter>=0.92 else "Lift off!"
 	if state=="fly":
 		flight.step(dt)
@@ -395,6 +431,7 @@ func _physics_process(dt):
 			data.best=maxi(data.best,int(flight.pos.x))
 			data.cash+=flight.payout()
 			save()
+			sound("sand")
 			change("result")
 			sound("win" if record else "voice")
 
@@ -477,3 +514,7 @@ func _notification(what):
 func _exit_tree():
 	music.stop()
 	music.stream=null
+	for player in fx_players:
+		player.stop()
+		player.stream=null
+	fx_streams.clear()

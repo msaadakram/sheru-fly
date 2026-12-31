@@ -61,3 +61,10 @@ brick, stone and steel. Stabilized tall buildings before launch. Added
 pinch zoom, two-finger vertical panning, mouse wheel, keyboard and HUD
 zoom controls, drag cancellation and projectile tracking. Added tests
 for camera controls, tower stability, material damage and saved medals.
+
+## 8.1 debug
+
+Added 21 synthesized effects across the campaign, Distance, menus and
+rewards. Each power has its own sound and pitch combination. Reused ten
+audio players, cached streams and limited repetitive impact sounds.
+Audio FX now stops active effects immediately when switched off.

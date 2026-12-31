@@ -52,7 +52,7 @@ tools/record.sh creates the Level 1 and 100 videos under an isolated temporary p
 For the final level capture it sets prior levels to two stars so the last
 stage can be accessed directly. The actual shots are scripted drag inputs.
 
-## Version 8.0 verification
+## Version 8.1 verification
 
 | Mode | Cleared | Levels requiring a retry | Most attempts |
 |---|---:|---:|---:|
@@ -60,9 +60,9 @@ stage can be accessed directly. The actual shots are scripted drag inputs.
 | Classic | 100 | 1 | 2 |
 | Expert | 100 | 6 | 4 |
 | Legend | 100 | 27 | 18 |
-| Siege | 100 | 11 | 14 |
+| Siege | 100 | 7 | 17 |
 
-Siege was run in three batches covering levels 1–50, 51–80 and 81–100.
+Each mode ran from level 1 to 100 in a separate Godot process.
 The solver targets intermediate floors. Siege structures stay fixed until
 the first launch. The separate siege.gd test observes level 94 over 300
 physics ticks including a pause. It checks synthetic pinch cancellation,
@@ -80,12 +80,12 @@ shots, and verifies that pause and out-of-range taps preserve abilities.
 It checks single use for all twelve moves and reloads the new preferences.
 The campaign clears use drag inputs without special moves.
 
-The 8.0 Android debug build uses the same signing certificate as the 7.0
+The 8.1 Android debug build uses the same signing certificate as the 8.0
 APK. Its application ID is unchanged. The manifest targets SDK 36 with a
 minimum of 24. Verification passed for v2 and v3 signatures, ZIP integrity
 and alignment. The only requested permission is vibration.
 
-The 8.0 tower runs rotate through all twelve heroes and record broken beam
+The 8.1 tower runs rotate through all twelve heroes and record broken beam
 counts. tools/materials.gd tests the thirteen scenery options through save and
 reload. The same test injects velocity changes into an ice post and a
 timber plank. It checks free fall, different damage thresholds, progressive
@@ -118,3 +118,13 @@ and repeat crowns, milestone rewards, trail thresholds, save reload and
 reset. Campaign tests exercise actual launches. They verify level clears,
 not a perfect crown run. The mission walkthrough starts with three sample
 clears and enters Level 4 via the mission board.
+
+## Version 8.1 audio
+
+Run tools/check_audio.sh with a graphical display. Godot Movie Maker
+drives the audio mixer during the test. The headless dummy renderer
+cannot record this movie. The test captures a launch on the Effects bus
+with music muted, checks cooldown and muting, starts all 32 effects and
+voice assets, checks item and power mappings and triggers a steel impact.
+See audio.log for the capture result. The listening reel contains only
+the 21 new effects. The roster preview remains silent.
