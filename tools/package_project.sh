@@ -7,7 +7,7 @@ zip -q -r "$temp/Source.zip" game tools *.md .gitignore -x 'game/.godot/*' '*.ke
 zip -q "$temp/Assets.zip" game/{art.gd,stage.gd,sling.gd,campaign.gd,valley.png,worlds.png,skies.png,seasons.png,icon.png,*.wav} tools/media.py tools/fracture_audio.py ASSET_LICENSES.md
 cd build
 sha256sum Sheru.apk >SHA256SUMS
-zip -q -j -0 "$temp/Sheru-Package.zip" "$temp/Source.zip" "$temp/Assets.zip" Sheru.apk SHA256SUMS signature.txt tests.log visual.log mode0.log mode2.log mode3.log towers.log navigation.log progress.log controls.log materials.log screens.log impact.log impact.mp4 gameplay.mp4 finale.mp4 finale.log *.png ../QA_REPORT.md ../README.md
+zip -q -j -0 "$temp/Sheru-Package.zip" "$temp/Source.zip" "$temp/Assets.zip" Sheru.apk SHA256SUMS signature.txt tests.log visual.log mode0.log mode2.log mode3.log towers.log navigation.log progress.log controls.log materials.log abilities.log screens.log impact.log impact.mp4 family.log family.mp4 gameplay.mp4 finale.mp4 finale.log *.png ../QA_REPORT.md ../README.md
 for f in "$temp"/*.zip; do
  unzip -tq "$f"
  mv "$f" .

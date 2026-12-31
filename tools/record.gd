@@ -30,7 +30,11 @@ func _initialize():
 	await snap("menu")
 	point(g.hud.buttons.map.get_center(),true)
 	for i in 16: await process_frame
-	point(g.hud.buttons["hero4" if finale else "hero3"].get_center(),true)
+	point(g.hud.buttons.roster.get_center(),true)
+	for i in 12: await process_frame
+	point(g.hud.buttons["hero11" if finale else "hero5"].get_center(),true)
+	for i in 18: await process_frame
+	point(g.hud.buttons.choose.get_center(),true)
 	for i in 16: await process_frame
 	point(g.hud.buttons["level99" if finale else "level0"].get_center(),true)
 	for i in 12: await process_frame

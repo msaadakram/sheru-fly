@@ -40,3 +40,10 @@ map medals and one-time difficulty bonuses. Reworked hero meshes with
 procedural swept forms, new headgear, shoulder guards and boxing kit details.
 Migrated legacy saves with missing medal fields. Extended the campaign tests
 to four modes and added checks for difficulty selection and medal persistence.
+
+## 6.0 debug
+
+Added seven original lion relatives to the tower campaign, with unique
+models and abilities. The roster shows each hero’s name, role and move,
+supports drag rotation and returns to the originating screen. Fixed hero
+selection and save handling for IDs above nine. Added family ability tests.

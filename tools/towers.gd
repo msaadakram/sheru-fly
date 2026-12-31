@@ -14,7 +14,7 @@ func _initialize():
 	g.path="user://tower-%d-%d.cfg"%[start,g.difficulty]
 	for level in range(start,stop):
 		g.course=level
-		g.hero=level%5
+		g.hero=level%12
 		var success=false
 		var attempt=0
 		var offsets=[0.25,0.85,1.55,-0.1,1.1,0.5,1.85,0.05,1.35,0.21,-0.38,0.67,1.02,0.44,0.08,1.27,0.31,0.59,0.10,0.96,1.42,0.42,0.72,0.02]

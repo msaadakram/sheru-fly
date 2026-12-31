@@ -13,12 +13,14 @@ func _initialize():
 	g.change("menu")
 	for j in 16: await process_frame
 	await snap("home")
-	for i in 5:
+	for i in 12:
 		g.hero=i
-		g.scenery_id=4+i
+		g.scenery_id=4+i%5
 		g.change("studio")
 		g.valley.t=0.6
 		await snap("hero"+str(i))
+	g.change("roster")
+	await snap("roster")
 	g.change("themes")
 	await snap("themes")
 	g.unlocked=52

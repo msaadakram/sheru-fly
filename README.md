@@ -37,14 +37,14 @@ on each level. Beating your previous medal adds a bonus of 25 coins in
 Classic, 50 in Expert or 75 in Legend. Old saves retain progress and can
 earn medals by replaying levels.
 
-All five heroes share the same basic launch physics.
+All twelve heroes share the same basic launch physics.
 A one-shot win earns three stars, two shots earn two stars, and other wins
 earn one. Your best rating per stage is shared across modes. Your progress,
 hero, difficulty and coins save locally. Leaving mid-level restarts that level.
 
 ## Controls and heroes
 
-On the home screen, use the arrows to switch heroes. Tap Edit to open Hero
+Tap All heroes at home or Change hero on the map. Pick a name to preview the model and move. Selections save immediately. The arrows at home also cycle through the roster. Tap Edit to open Hero
 Studio, drag to rotate, and tap a kit to buy or equip it. Scenery lets you
 keep the current world artwork or use Blossom Lake, Lava Peaks, Aurora Bay
 or Sky Citadel across the lobby and towers. Version 4.0 also offers Lantern Rain, Maple Keep, Orbit Isles and Snowbound with moving weather and sky effects. Wind and shot limits still
@@ -65,6 +65,13 @@ Tap the named move in flight once per level attempt.
 | Ayaan | Dash | Increase forward speed |
 | Ember | Dive | Plunge down onto the tower |
 | Bolt | Gravity pulse | Pull nearby blocks inward |
+| Raja (father) | Royal rush | Accelerate forward and upward |
+| Noor (mother) | Moon glide | Reduce gravity for the rest of the shot |
+| Veer (brother) | Heavy hit | Double mass and drive downward |
+| Tara (sister) | Sky turn | Brake and gain height |
+| Kabir (cousin) | Ricochet | Increase bounce for the shot |
+| Meera (aunt) | Cyclone | Spin nearby beams |
+| Baba (grandfather) | Thunder clap | Lift nearby beams and guards |
 
 ## Distance
 

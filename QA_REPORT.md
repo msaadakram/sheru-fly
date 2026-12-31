@@ -52,7 +52,7 @@ tools/record.sh creates the Level 1 and 100 videos under an isolated temporary p
 For the final level capture it sets prior levels to two stars so the last
 stage can be accessed directly. The actual shots are scripted drag inputs.
 
-## Version 5.0 verification
+## Version 6.0 verification
 
 | Mode | Cleared | Levels requiring a retry | Most attempts |
 |---|---:|---:|---:|
@@ -69,15 +69,15 @@ A phone's timing and human accuracy may differ.
 The controls suite loads an older save without the new preferences, rotates
 a hero, cancels a drag, checks angle and power limits, blocks duplicate
 shots, and verifies that pause and out-of-range taps preserve abilities.
-It checks single use for all five moves and reloads the new preferences.
+It checks single use for all twelve moves and reloads the new preferences.
 The campaign clears use drag inputs without special moves.
 
-The 5.0 Android debug build uses the same signing certificate as the 4.0
+The 6.0 Android debug build uses the same signing certificate as the 5.0
 APK. Its application ID is unchanged. The manifest targets SDK 36 with a
 minimum of 24. Verification passed for v2 and v3 signatures, ZIP integrity
 and alignment. The only requested permission is vibration.
 
-The 5.0 tower runs rotate through all five heroes and record broken beam
+The 6.0 tower runs rotate through all twelve heroes and record broken beam
 counts. tools/materials.gd tests the nine scenery options through save and
 reload. The same test injects velocity changes into an ice post and a
 timber plank. It checks free fall, different damage thresholds, progressive
@@ -95,3 +95,9 @@ The finale video shows level 100 on Legend. The recorded inputs are
 scripted. Level 75 took 25 attempts in the full Legend test. Results can
 vary with the physics step and contact order. Replay difficulty and
 comfort with the smaller aiming guide still need human testing.
+
+The family ability suite fires a live physics shot for each new hero and
+checks velocity, gravity, mass, bounce or nearby tower motion as applicable.
+The navigation suite verifies the multi-digit hero IDs, wrapping in both
+directions, return to the level map and persistence after reload. The silent
+family.mp4 preview is rendered from the live roster at 15 fps.

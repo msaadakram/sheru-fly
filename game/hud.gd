@@ -58,6 +58,7 @@ func go_back():
 		if game.valley.mode=="drag": game.act("cancelshot")
 		elif game.valley.mode=="end": game.act("map")
 		else: game.act("hold")
+	elif s=="roster": game.act("choose")
 	elif s=="menu": game.get_tree().quit()
 	elif s in ["settings","upgrade","shop"]: game.act("back")
 	elif s=="pause": game.act("resume")
@@ -105,7 +106,7 @@ func _input(e):
 		for key in buttons:
 			if buttons[key].has_point(e.position): hover=key
 		if held!=hover: held=""
-		if turning and s=="studio": game.valley.yaw+=e.relative.x*0.014
+		if turning and s in ["studio","roster"]: game.valley.yaw+=e.relative.x*0.014
 		return
 	if not (e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT): return
 	for key in buttons:
@@ -116,13 +117,13 @@ func _input(e):
 			game.act(key)
 			return
 	if s=="aim": game.act("launch")
-	elif s=="studio" and e.position.x>600: turning=true
+	elif s in ["studio","roster"] and e.position.x>630: turning=true
 	elif s=="sling": game.valley.pointer(e)
 
 func _draw():
 	buttons.clear()
 	if not game: return
-	if game.state in ["studio","menu","sling"]: weather(game.valley)
+	if game.state in ["studio","menu","sling","roster"]: weather(game.valley)
 	content()
 	if game.notice_time>0:
 		box(363,18,554,60,"081329",25)
@@ -149,7 +150,8 @@ func content():
 		box(341,85,4,12,"dd8223",2)
 		label("%d coins"%d.cash,365,76,155,22,Y)
 		if detail:
-			label("HERO STUDIO",57,150,498,39,W)
+			label(C.HEROES[g.hero].to_upper(),57,127,498,36,W)
+			label(C.ROLES[g.hero],57,172,498,21,C.COLORS[g.hero])
 			label(C.MOVES[g.hero].to_upper(),59,218,494,29,M)
 			label(C.HINTS[g.hero],57,267,498,21,W)
 			label("One use per level attempt",57,302,498,17,"add3ee")
@@ -160,7 +162,8 @@ func content():
 				btn("kit"+str(i),["Classic","Ice Jet","Sun Fire"][i]+"    /    "+("Equipped" if equipped else ("Wear" if owned else "150 coins")),87,y,438,Y if equipped else B,59)
 				draw_circle(Vector2(125,y+29),14,Color(g.palette[i][0]))
 				draw_circle(Vector2(125,y+29),7,Color(g.palette[i][2]))
-			btn("menu","Done",87,597,438,R,60)
+			btn("roster","All heroes",87,597,214,B,60)
+			btn("menu","Done",313,597,212,R,60)
 			box(717,51,402,46,N,22)
 			label("Drag your hero to rotate",717,61,402,18)
 		else:
@@ -177,12 +180,33 @@ func content():
 			btn("upgrade","Upgrades",80,569,217,B,66)
 			btn("themes","Scenery",315,569,217,B,66)
 			btn("settings","Settings",1052,42,184,N,57)
+			btn("roster","All heroes",625,42,212,N,57)
 		btn("leftHero","‹",656,566,74,N,70)
 		btn("rightHero","›",1106,566,74,N,70)
 		btn("menu" if detail else "studio",C.HEROES[g.hero]+("    /    OK" if detail else "    /    Edit"),749,566,338,N,70)
-		for i in 5:
-			draw_circle(Vector2(875+21*i,660),8,Color(N))
-			draw_circle(Vector2(875+21*i,660),5,Color(Y if g.hero==i else B))
+		for i in C.HEROES.size():
+			draw_circle(Vector2(802+21*i,660),8,Color(N))
+			draw_circle(Vector2(802+21*i,660),5,Color(Y if g.hero==i else B))
+	elif s=="roster":
+		box(29,25,596,670,"091833f7",31)
+		label("SHERU & FRIENDS",44,48,566,34,Y)
+		label("Choose a hero for the tower campaign",44,98,566,19,M)
+		for i in C.HEROES.size():
+			var x=52+185*(i%3)
+			var y=149+119*(i/3)
+			var active=g.hero==i
+			var color=C.COLORS[i]
+			box(x,y,173,105,color if active else B,18)
+			box(x+3,y+3,167,99,"193554" if active else N,16)
+			box(x+63,y+9,47,5,color,2)
+			label(C.HEROES[i],x,y+21,173,26,color if active else W)
+			label(C.ROLES[i],x,y+60,173,17,color)
+			buttons["hero"+str(i)]=Rect2(x,y,173,105)
+		label("Drag the model to rotate",45,636,565,19,M)
+		box(688,33,464,88,N,22)
+		label(C.MOVES[g.hero].to_upper(),688,41,464,25,C.COLORS[g.hero])
+		label(C.HINTS[g.hero],688,79,464,18,W)
+		btn("choose","Play as "+C.HEROES[g.hero],734,587,370,Y,72)
 	elif s=="themes":
 		box(0,0,1280,720,"071429f9",0)
 		label("Choose your scenery",40,13,1200,36)
@@ -206,8 +230,8 @@ func content():
 		label("DOWN    %d / %d"%[v.score,v.score+v.targets.size()],24,39,246,24,Y)
 		box(407,26,466,60,N,30)
 		label("%02d    /    %s"%[v.level+1,C.WORLDS[v.chapter]],407,38,466,24)
-		var badge=C.MODES[g.difficulty].to_upper()
-		if v.wall_height>0: badge+="   /   CLEAR THE WALL"
+		var badge=C.HEROES[g.hero]+"   /   "+C.MODES[g.difficulty].to_upper()
+		if v.wall_height>0: badge+="   /   WALL"
 		box(462,93,356,39,"0b1836ec",19)
 		label(badge,462,99,356,18,Y if g.difficulty>=2 else M)
 		if v.wind!=0:
@@ -389,8 +413,9 @@ func campaign(g):
 	box(148,559,984,116,N,28)
 	btn("mode",C.MODES[g.difficulty]+"   ↻",166,573,197,R if g.difficulty==3 else B,53)
 	label("%d shots   /   Tap to change"%(C.budget(w,g.difficulty)),154,638,220,15,M)
-	for i in 5:
-		btn("hero"+str(i),("✓ " if g.hero==i else "")+C.HEROES[i],384+i*146,582,132,Y if g.hero==i else B,66)
+	btn("roster","Change hero",865,581,241,Y,66)
+	label(C.HEROES[g.hero]+"   /   "+C.MOVES[g.hero],372,571,480,23,W)
+	label(C.HINTS[g.hero],372,611,480,18,M)
 
 func weather(v):
 	if not v or v.region<9: return

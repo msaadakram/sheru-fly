@@ -29,6 +29,8 @@ var particles=[]
 var testing=false
 var valley
 var course=0
+const Roster=preload("res://campaign.gd")
+var roster_origin="menu"
 var hero=0
 var chapter=0
 var stars=PackedInt32Array()
@@ -59,7 +61,7 @@ func refresh_valley():
 		valley.visible=false
 		valley.queue_free()
 		valley=null
-	art.visible=state not in ["menu","splash","sling","studio","themes"]
+	art.visible=state not in ["menu","splash","sling","studio","themes","roster"]
 	cam.current=art.visible
 	if not art.visible:
 		valley=preload("res://sling.gd").new()
@@ -168,7 +170,7 @@ func read_save():
 	var challenge=cfg.get_value("towers","difficulty",1)
 	if challenge is int: difficulty=clampi(challenge,0,3)
 	var selected=cfg.get_value("towers","hero",0)
-	if selected is int: hero=clampi(selected,0,4)
+	if selected is int: hero=clampi(selected,0,Roster.HEROES.size()-1)
 	var theme_id=cfg.get_value("towers","scenery",0)
 	if theme_id is int: scenery_id=clampi(theme_id,0,preload("res://campaign.gd").SCENES.size()-1)
 	var control=cfg.get_value("towers","precise",false)
@@ -220,9 +222,13 @@ func act(key):
 	cooldown=0.16
 	sound("tap")
 	match key:
+		"roster":
+			roster_origin=state
+			change("roster")
+		"choose": change(roster_origin)
 		"studio","themes": change(key)
 		"leftHero","rightHero":
-			hero=posmod(hero+(1 if key=="rightHero" else -1),5)
+			hero=posmod(hero+(1 if key=="rightHero" else -1),Roster.HEROES.size())
 			refresh_valley()
 			save()
 		"sling","again": change("sling")
@@ -291,7 +297,10 @@ func act(key):
 				change("menu")
 				return
 			if key.begins_with("hero"):
-				hero=i
+				var index=key.substr(4)
+				if not index.is_valid_int() or int(index)<0 or int(index)>=Roster.HEROES.size(): return
+				hero=int(index)
+				if state in ["roster","studio","menu"]: refresh_valley()
 				save()
 				return
 			if key.begins_with("buy"):

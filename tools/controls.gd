@@ -54,9 +54,9 @@ func _initialize():
 		g.act("up")
 		g.act("less")
 	assert(g.valley.precision_angle==65 and g.valley.precision_power==30)
-	for i in 5:
+	for i in 12:
 		g.hero=i
-		g.scenery_id=i
+		g.scenery_id=i%9
 		g.change("sling")
 		var v=g.valley
 		var count=v.shots
@@ -67,7 +67,7 @@ func _initialize():
 		g.act("skill")
 		assert(v.skill_ready)
 		v.toggle_pause()
-		if i in [0,4]:
+		if i in [0,4,10,11]:
 			g.act("skill")
 			assert(v.skill_ready)
 			for body in v.world.get_children():
@@ -82,7 +82,7 @@ func _initialize():
 	assert(g.save()==OK)
 	g.reset_campaign()
 	g.read_save()
-	assert(g.precise and g.hero==4 and g.scenery_id==4 and g.unlocked==1)
+	assert(g.precise and g.hero==11 and g.scenery_id==2 and g.unlocked==1)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(g.path))
-	print("PASS Enter, arrow keys, legacy save, studio rotation, canceled drag, precision bounds, single shot, pause, range, five abilities, persistence")
+	print("PASS Enter, arrow keys, legacy save, studio rotation, canceled drag, precision bounds, single shot, pause, range, twelve abilities, persistence")
 	quit()

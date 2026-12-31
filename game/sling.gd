@@ -74,10 +74,11 @@ func setup(g,idx,menu=false):
 	coast.position=Vector3(8,4.55,-11)
 	add_child(coast)
 	var c=g.palette[g.data.skin]
-	lion=fighter(true,c[0],c[1]) if g.hero==0 else human(true,g.hero,c[0])
+	lion=fighter(true,c[0],c[1]) if g.hero==0 or g.hero>=5 else human(true,g.hero,c[0])
 	outfit(lion,c)
 	rig()
 	model_details()
+	if g.hero>=5: family_model(g.hero)
 	lion.rotation_order=EULER_ORDER_ZYX
 	sap=fighter(false,INK,GREEN)
 	sap.rotation.y=0.51
@@ -601,7 +602,7 @@ func control(key):
 	if stopped or home: return
 	if key=="skill":
 		if mode!="fly" or not skill_ready or ball.position.y<0: return
-		if game.hero in [0,4]:
+		if game.hero in [0,4,10,11]:
 			var in_range=false
 			for node in world.get_children():
 				if node is RigidBody3D and node!=ball and node.position.distance_to(ball.position)<3.8:
@@ -614,7 +615,7 @@ func control(key):
 		skill_ready=false
 		pulse=0.36
 		game.sound("boost")
-		burst(ball.position,GOLD)
+		burst(ball.position,Campaign.COLORS[game.hero])
 		match game.hero:
 			0,4:
 				for node in world.get_children():
@@ -626,6 +627,29 @@ func control(key):
 			1: ball.linear_velocity.y=maxf(0,ball.linear_velocity.y)+6.5
 			2: ball.linear_velocity.x+=6.4
 			3: ball.linear_velocity.y=-12
+			5: ball.linear_velocity+=Vector3(4.5,3.5,0)
+			6:
+				ball.gravity_scale=0.3
+				ball.linear_velocity.y=clampf(ball.linear_velocity.y,-0.7,1.8)
+			7:
+				ball.mass*=2
+				ball.constant_force=Vector3.RIGHT*wind*ball.mass
+				ball.linear_velocity.y-=4.0
+			8: ball.linear_velocity=Vector3(ball.linear_velocity.x*0.46,4.8,0)
+			9:
+				var rubber=PhysicsMaterial.new()
+				rubber.bounce=0.91
+				rubber.friction=0.18
+				ball.physics_material_override=rubber
+			10,11:
+				for node in world.get_children():
+					if not node is RigidBody3D or node==ball: continue
+					var strength=3.8-node.position.distance_to(ball.position)
+					if strength<=0: continue
+					if game.hero==10:
+						node.apply_torque_impulse(Vector3.BACK*strength*0.83)
+					else:
+						node.apply_central_impulse(Vector3.UP*strength*2.6)
 		return
 	if mode=="drag" and key=="cancelshot":
 		mode="ready"
@@ -737,9 +761,9 @@ func rig():
 		shape(knee,trim,0,-0.05,0.182,0.244,0.061,0.047,1)
 		for j in 2:
 			shape(knee,WHITE,0,-0.093-j*0.047,0.277+j*0.047,0.195,0.028,0.045)
-		if game.hero in [0,3]:
+		if game.hero in [0,3] or game.hero>=5:
 			for j in 3:
-				shape(head,"714039",side*(0.115+0.038*j),-0.15-0.023*(j%2),0.677 if game.hero==0 else 0.662-j*0.024,0.024,0.024,0.021)
+				shape(head,"714039",side*(0.115+0.038*j),-0.15-0.023*(j%2),0.677 if game.hero!=3 else 0.662-j*0.024,0.024,0.024,0.021)
 				shape(head,"fff0d6",side*0.344,-0.155-j*0.046,0.56,0.32,0.013,0.016,0,side*(0.18-0.17*j))
 		elif game.hero!=4:
 			shape(head,"e88160",side*0.29,-0.097,0.426,0.162,0.072,0.046)
@@ -863,7 +887,7 @@ func model_details():
 		for i in 3:
 			shape(head,"62ffff",(i-1)*0.068,0.61,0.36,0.043,0.069,0.032,1)
 	for side in [-1,1]:
-		if game.hero==0 or game.hero==3:
+		if game.hero in [0,3] or game.hero>=5:
 			for i in 3:
 				var tuft=sculpt(head,"fff4df" if i<2 else ("ed671c" if game.hero==3 else "ced5ed"),Vector3(0.388*side,-0.098-i*0.094,0.234),-side*(1.36+i*0.39),lock)
 				tuft.scale=Vector3(side*0.69,0.64-i*0.082,0.64)
@@ -886,3 +910,79 @@ func model_details():
 		if mats.has(c):
 			mats[c].roughness=0.32
 			mats[c].metallic=0.33 if c in [GOLD,accent] else 0.07
+
+func family_model(id):
+	var body=lion.get_node("Body")
+	var head=body.get_node("Head")
+	var fur=["efad58","ffdc97","df894c","f9e1b7","ffc062","eea073","c6d3df"][id-5]
+	var mane=["893c23","a55344","503344","a04b70","794529","92312c","72859e"][id-5]
+	var trim=Campaign.COLORS[id]
+	var dark="23223d"
+	var coat=StandardMaterial3D.new()
+	coat.albedo_color=Color(fur)
+	coat.roughness=0.82
+	for part in lion.find_children("*","MeshInstance3D",true,false):
+		if part.material_override==mats[WHITE] and part.scale.x>0.26 and part.position.z<0.4:
+			part.material_override=coat
+	for part in head.get_children():
+		if part is MeshInstance3D and part.mesh==meshes[3] and part.position.z==0: part.free()
+		elif part is MeshInstance3D and part.material_override==mats.get("ebf6ff"): part.material_override=coat
+	var curl=[[0,0.13,0.11,0],[0.18,0.185,0.16,0.02],[0.35,0.112,0.125,0.075],[0.54,0.004,0.006,0.14]]
+	for i in 18:
+		var angle=i*TAU/18
+		var tuft=sculpt(head,mane,Vector3(0.45*sin(angle),0.402*cos(angle),-0.026),-angle, curl)
+		tuft.scale.y=(0.96 if id in [5,7,11] else 0.58)+0.12*sin(i*4)
+	for side in [-1,1]:
+		shape(head,mane,side*0.43,0.38,0.12,0.343,0.365,0.212)
+		shape(head,trim,side*0.43,0.38,0.247,0.196,0.196,0.076)
+		shape(body,trim,side*0.237,-0.094,0.241,0.083,0.42,0.091,0,-side*0.48)
+	shape(body,trim,0,-0.245,0.351,0.17,0.17,0.062,1,PI/4)
+	match id:
+		5:
+			shape(head,GOLD,0,0.505,0.106,0.865,0.16,0.708,2)
+			for j in 5:
+				shape(head,GOLD,(j-2)*0.154,0.656,0.33-abs(j-2)*0.044,0.252,0.41-abs(j-2)*0.064,0.18,3,(2-j)*0.17)
+			shape(head,"d32644",0,0.558,0.476,0.14,0.166,0.07,1,PI/4)
+			for side in [-1,1]: shape(head,mane,side*0.14,-0.169,0.68,0.32,0.076,0.063,0,side*0.26)
+		6:
+			shape(head,"d83977",0,0.397,0.11,1.11,0.174,0.938,2)
+			for j in 6:
+				shape(head,trim,0.366+0.126*cos(j*TAU/6),0.394+0.126*sin(j*TAU/6),0.496,0.219,0.206,0.098)
+			shape(head,GOLD,0.366,0.394,0.561,0.159,0.159,0.078)
+			for side in [-1,1]: shape(head,GOLD,side*0.486,-0.239,0.377,0.151,0.25,0.094,1,PI/4)
+		7:
+			shape(head,"0d83bb",0,0.332,0.11,1.144,0.18,1.009,2)
+			shape(head,trim,0,0.343,0.621,0.176,0.176,0.043,1,PI/4)
+			for j in 3:
+				var spike=sculpt(head,trim,Vector3((j-1)*0.17,0.41,0.14),0.28*(1-j),curl)
+				spike.scale.y=0.76
+			for side in [-1,1]:
+				shape(head,"0c668e",side*0.33,-0.055,0.55,0.18,0.043,0.039,1,side*0.45)
+		8:
+			for side in [-1,1]:
+				shape(head,mane,side*0.5,0.513,-0.064,0.499,0.48,0.445)
+				shape(head,trim,side*0.473,0.435,0.13,0.385,0.096,0.24,2,side*0.45)
+			for i in 5:
+				var a=TAU*i/5
+				shape(head,trim,0.065*sin(a),0.34+0.065*cos(a),0.565,0.106,0.207,0.063,3,-a)
+		9:
+			shape(head,"118568",0,0.381,0.022,1.161,0.612,1.055)
+			shape(head,"075654",0,0.307,0.106,1.188,0.134,1.073,2)
+			for side in [-1,1]:
+				shape(head,GOLD,side*0.237,0.33,0.583,0.412,0.329,0.114)
+				shape(head,dark,side*0.237,0.33,0.632,0.324,0.237,0.085)
+				shape(head,trim,side*0.237,0.365,0.671,0.143,0.04,0.019,1,0.44)
+		10:
+			for j in 3:
+				shape(head,["a52948","e94d59",trim][j],0,0.35+j*0.117,0.043,1.152-j*0.136,0.336,0.983-j*0.081,0,0.19-j*0.171)
+			shape(head,GOLD,-0.188,0.404,0.526,0.211,0.215,0.047,1,PI/4)
+			for side in [-1,1]:
+				shape(head,trim,side*0.325,-0.087,0.533,0.138,0.066,0.037)
+		11:
+			for side in [-1,1]:
+				var rim=shape(head,"784328",side*0.206,0.048,0.672,0.361,0.056,0.361,4)
+				rim.rotation.x=PI/2
+				shape(head,"f0f4ff",side*0.151,-0.159,0.694,0.342,0.115,0.066,0,-side*0.25)
+			shape(head,"784328",0,0.067,0.678,0.092,0.044,0.035,1)
+			for j in 5:
+				shape(head,"eaf4ff",(j-2)*0.103,-0.345,0.465,0.225,0.568-0.116*abs(j-2),0.225,0,0.136*(j-2))
